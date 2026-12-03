@@ -1,0 +1,36 @@
+# Documentation privée (jamais versionnée)
+doc-prive/
+
+# Dépendances
+node_modules/
+.npm/
+
+# Tests : captures et rapports générés
+test-results/
+playwright-report/
+coverage/
+.eslintcache
+
+# Variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Claude Code : réglages locaux
+.claude/settings.local.json
+
+# Journaux et temporaires
+*.log
+*.tmp
+*.bak
+
+# Système et éditeur
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Nuxt : fichiers générés
+.nuxt/
+.output/
+.vercel/
+.data/

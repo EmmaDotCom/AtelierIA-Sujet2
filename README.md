@@ -1,2 +1,68 @@
 # AtelierIA-Sujet2
-Projet de cours pour le cours Atelier Coder avec l'IA Gen. 
+
+Projet de cours « Atelier Coder avec l'IA générative » (DEVE561), par Xavier et Emma.
+**Sujet 2 : réservations de salles et de matériel, avec rôles (étudiant, enseignant, gestionnaire) et règles métier.**
+
+Stack : [Nuxt 4](https://nuxt.com) (Vue 3), routes serveur Nuxt (`server/`), base [Supabase](https://supabase.com), déploiement [Vercel](https://vercel.com).
+
+## Prérequis
+
+- [Node.js](https://nodejs.org) 22 ou plus récent (`node --version`)
+- Un navigateur Chromium ou Microsoft Edge (pour les tests E2E)
+- Un projet Supabase (gratuit) pour la base de données
+
+## Installation
+
+```bash
+git clone <url-du-depot>
+cd AtelierIA-Sujet2
+npm install
+```
+
+`npm install` installe aussi Nuxt et génère ses fichiers de types (`nuxt prepare`, lancé automatiquement).
+
+## Configuration
+
+1. Copier le modèle de variables d'environnement :
+   ```bash
+   cp .env.example .env        # Windows PowerShell : Copy-Item .env.example .env
+   ```
+2. Renseigner dans `.env` les trois valeurs de Supabase (Project Settings > API) : `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Le fichier `.env` est ignoré par git : ne jamais le commiter ni le coller dans un prompt IA.
+3. Créer les tables : ouvrir Supabase > SQL Editor, coller le contenu de `supabase/schema.sql` et l'exécuter (le script peut être rejoué sans risque).
+
+## Lancer l'application
+
+```bash
+npm run dev          # serveur de développement : http://localhost:3000
+npm run build        # compilation de production
+npm run preview      # exécute la version compilée
+```
+
+Vérifier la configuration : ouvrir http://localhost:3000/api/health (réponse 200 si les trois variables sont définies, 503 sinon).
+
+## Tester
+
+```bash
+npm test             # tests unitaires (règles métier), rapides, sans réseau
+npm run test:e2e     # tests de bout en bout dans un navigateur (Chromium, repli sur Edge)
+npm run lint         # contrôle du style et des règles de code (doit être sans erreur)
+```
+
+Le test E2E démarre lui-même l'application ; il produit un rapport avec captures d'écran : `test-results/e2e/report.html` (ouvrir dans le navigateur).
+Options : `npm run test:e2e -- --only=01-accueil`, `npm run test:e2e -- --headed` (navigateur visible) ; variables `E2E_BROWSER=msedge|chrome`, `CHROMIUM_PATH=<exécutable>`.
+Si Chromium de Playwright n'est pas installé : `npx playwright install chromium` (sinon Edge est utilisé automatiquement sous Windows).
+
+## Déployer sur Vercel
+
+1. Sur vercel.com : *Add New > Project*, importer le dépôt (Nuxt est détecté automatiquement, aucun réglage de build).
+2. Dans *Settings > Environment Variables*, ajouter `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`.
+3. Déployer, puis vérifier `https://<votre-domaine>/api/health`.
+
+## Documentation
+
+- [doc-public/documentation-projet.md](doc-public/documentation-projet.md) : explication de chaque partie du projet
+- [CLAUDE.md](CLAUDE.md) : règles de travail pour l'IA
+- [Changelog.md](Changelog.md) : journal des modifications (Xavier / Emma)
+- [CARNET.md](CARNET.md) : carnet de bord IA
+- [BACKLOG.md](BACKLOG.md) : user stories et tickets
+- `doc-public/` : énoncé du sujet et du cours (PDF)

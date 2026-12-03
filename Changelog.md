@@ -1,0 +1,19 @@
+# Changelog
+
+Journal de **toutes** les modifications du dépôt, du plus récent au plus ancien. Mis à jour à chaque modification (règle dans [CLAUDE.md](CLAUDE.md)).
+Format de chaque ligne : `- [Auteur] description`. Auteur : **Xavier** ou **Emma** (la personne qui a demandé ou fait la modification, pas l'outil d'IA).
+
+## [Non publié]
+
+### 2026-12-03
+- [Xavier] Suivi des jetons et du coût par ticket : script `scripts/session-tokens.mjs` (+ tests), règle ajoutée dans CLAUDE.md, colonnes « Jetons » et « Coût estimé » dans CARNET.md.
+- [Xavier] Clôture du ticket T-00 (initialisation du projet) dans CARNET.md, avec jetons, coût et erreurs de l'IA relevées.
+- [Xavier] Migration vers Nuxt 4 : `app/` (pages Vue), `server/` (API et utilitaires Supabase), `nuxt.config.ts` ; projet passé en modules ES ; `api/` et `public/index.html` supprimés ; `vercel.json` réduit au framework Nuxt.
+- [Xavier] Tests adaptés à Nuxt : le harnais E2E lance `nuxt dev`, nouveau scénario `02-api-sante`, ESLint avec `eslint-plugin-vue`.
+- [Xavier] README complet (prérequis, installation, configuration, lancement, tests, déploiement Vercel) ; CLAUDE.md et documentation-projet.md mis à jour.
+- [Xavier] Initialisation du projet : dossiers `doc-public/` (sujets PDF) et `doc-prive/` (ignoré par git), `.gitignore`, `package.json`, ESLint.
+- [Xavier] Ajout de CLAUDE.md : règles NASA/JPL « Power of 10 », interdiction à l'IA d'utiliser git, tests obligatoires.
+- [Xavier] Ajout du banc de tests : tests unitaires (`node:test`) et E2E (Playwright, Chromium ou Edge) avec rapport HTML et captures.
+- [Xavier] Choix du sujet 2 (Réservations, rôles et règles métier) après lecture des énoncés.
+- [Xavier] Mise en place Vercel (`vercel.json`, `public/`, `api/health.js`) et Supabase (`supabase/schema.sql`, `.env.example`, client dans `api/_lib/`).
+- [Xavier] Ajout de Changelog.md, CARNET.md, BACKLOG.md et de la documentation `doc-public/documentation-projet.md`.
