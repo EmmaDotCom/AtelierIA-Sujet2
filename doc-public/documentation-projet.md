@@ -18,14 +18,17 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 | Chemin | Rôle |
 |--------|------|
 | `app/app.vue` | Racine de l'application : affiche la page correspondant à l'URL. |
-| `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`). |
+| `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`, `charte-graphique.vue` → `/charte-graphique`, catalogue des variables et composants à tenir à jour). |
 | `server/api/` | Routes d'API : un fichier = une route, le suffixe indique la méthode (`health.get.js` → `GET /api/health`). |
 | `server/utils/` | Code serveur partagé : `supabase.js` (clients Supabase public et administrateur, lisent `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY`) et `health.js` (logique de santé, testable seule). Jamais envoyé au navigateur. |
+| `app/components/` | Composants Vue réutilisables, un par fichier (règle dans CLAUDE.md) : `AppButton` (variantes), `AppChamp` (libellé + erreur, parent de `AppInput` et `AppSelect`), `AppCheckbox`, `AppBadge` (statut), `AppCard`, `AppHeader`, `AppNavbar`, `AppFooter`, `AppPlanning` (grille jour x heure, parent de `AppCreneau`). Nuxt les importe automatiquement. |
+| `app/assets/css/charte.css` | Charte graphique : variables (couleurs `--c-*`, tailles `--t-*`, espacements `--esp-*`, rayon), classes de statut `.statut--*`, styles de base (texte, focus, champs). Chargée sur toutes les pages par `nuxt.config.ts`. |
+| `app/utils/statuts.js` | Liste des statuts de réservation (validée, demandée, refusée, annulée) et leur libellé, partagée par badges, créneaux et page de charte. |
 | `public/` | (À créer au besoin) fichiers statiques servis tels quels : images, favicon. Rien de secret. |
 | `nuxt.config.ts` | Configuration Nuxt : titre, langue, en-têtes de sécurité. |
 | `supabase/schema.sql` | Schéma de la base : tables, contraintes, triggers, politiques RLS. |
 | `test/unit/` | Tests unitaires des règles métier (`npm test`). |
-| `test/e2e/` | Tests de bout en bout : `run.js` (lanceur), `harness.js` (démarre `nuxt dev` sur un port libre + navigateur), `report.js` (rapport), `scenarios/` (un fichier par parcours : accueil, API santé). |
+| `test/e2e/` | Tests de bout en bout : `run.js` (lanceur), `harness.js` (démarre `nuxt dev` sur un port libre + navigateur), `report.js` (rapport), `scenarios/` (un fichier par parcours : accueil, API santé, charte graphique). |
 | `test-results/e2e/` | Sorties des tests (ignoré par git) : `report.html`, `results.json`, captures. |
 | `scripts/session-tokens.mjs` | Calcule les jetons consommés et le coût estimé par ticket, à partir des journaux locaux de Claude Code (`--since`, `--until`, `--json`). Lecture seule. Testé par `test/unit/session-tokens.test.js`. |
 | `doc-public/` | Documents versionnés : sujets PDF et cette documentation. |

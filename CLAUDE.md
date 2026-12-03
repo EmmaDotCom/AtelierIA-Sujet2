@@ -50,6 +50,14 @@ Tout code écrit ou modifié est testé avant livraison ; ne jamais annoncer « 
 - Chaque fonctionnalité ajoute un scénario dans `test/e2e/scenarios/NN-nom.js` (étapes `t.step`, assertions `t.expect`, captures `t.shot`). Un scénario échoue aussi sur toute exception ou `console.error` de la page.
 - Résultats dans `test-results/e2e/` (ignoré par git) : `report.html` (rapport lisible avec captures), `results.json`. Ouvrir ou lire le rapport après chaque exécution et corriger les échecs ; ne jamais affaiblir un test pour le faire passer.
 
+## Composants : un composant par fichier, zéro duplication
+
+- Toute demande d'élément d'interface (bouton, navbar, booléen / case à cocher, menu déroulant, champ, carte, badge...) devient un **composant Vue** dans `app/components/`, afin de raccourcir au maximum le code des pages.
+- **Un composant = un fichier unique** (`AppNomDuComposant.vue`) : cela sépare les tâches entre Xavier et Emma et limite les conflits de merge. Les styles partagés (variables, éléments HTML de base) restent dans `app/assets/css/charte.css`, le reste dans le composant.
+- **Ne jamais dupliquer du code similaire** : avant d'écrire, chercher un composant, une fonction (`app/utils/`) ou une variable CSS existants et les réutiliser.
+- Si plusieurs objets partagent les mêmes propriétés, créer une entité **parent / enfant** (ex. `AppChamp` parent de `AppInput` et `AppSelect`) **uniquement après confirmation de l'humain** : proposer la structure, attendre l'accord.
+- **Tout nouveau composant ou variable CSS est ajouté à la page `/charte-graphique`** (`app/pages/charte-graphique.vue`) et au scénario E2E `03-charte-graphique`. Cette page est le catalogue vivant de la charte.
+
 ## Règles de code : les 10 règles de la NASA/JPL (« Power of 10 »), adaptées au JavaScript
 
 À respecter pour tout code écrit ou modifié. Contrôle automatique : `npm run lint`.

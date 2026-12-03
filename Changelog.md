@@ -6,6 +6,8 @@ Format de chaque ligne : `- [Auteur] description`. Auteur : **Xavier** ou **Emma
 ## [Non publié]
 
 ### 2026-12-03
+- [Xavier] T-13 : charte graphique minimale et page `/charte-graphique`. Nouveaux : `app/assets/css/charte.css` (variables couleurs, texte, espacements, statuts ; styles de base), `app/utils/statuts.js`, composants `AppButton`, `AppChamp`, `AppInput`, `AppSelect`, `AppCheckbox`, `AppBadge`, `AppCard`, `AppHeader`, `AppNavbar`, `AppFooter`, `AppPlanning`, `AppCreneau`, page `app/pages/charte-graphique.vue`, scénario E2E `03-charte-graphique`. Modifiés : `nuxt.config.ts` (chargement du CSS), `app/app.vue` (gabarit en-tête / pied de page), `app/pages/index.vue` (`<main>` → `<section>`), `test/e2e/run.js` (captures en page entière).
+- [Xavier] CLAUDE.md : nouvelle section « Composants » (un composant par fichier, zéro duplication, parent / enfant sur confirmation humaine, tout composant ajouté à `/charte-graphique`).
 - [Emma] CARNET.md : ligne T-12 et lien du commit de Xavier (95616e7) restaurés après le merge `af00f53`, qui les avait supprimés ; liens des commits ajoutés (95616e7 pour T-00, 645989c pour T-12).
 - [Emma] T-12 : passage au nouveau format de clés Supabase : `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY` remplacent `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` (`server/utils/supabase.js`, `server/utils/health.js`) ; `SUPABASE_JWKS_URL` ajoutée, facultative ; `.env.example` commenté ; tests unitaires adaptés (+2 cas) ; le scénario E2E `02-api-sante` détecte aussi les préfixes `sb_publishable_` / `sb_secret_` ; README, CLAUDE.md, documentation-projet.md et commentaire de `supabase/schema.sql` mis à jour.
 - [Emma] Ajout de la dépendance `@supabase/server` (`package.json`, `package-lock.json`).

@@ -22,3 +22,4 @@ Un ticket = un objectif + des critères d'acceptation testables. Statut : à fai
 | T-10 | Bonus au choix | Calendrier hebdomadaire, récurrence ou export CSV | à faire |
 | T-11 | Note d'une page | Ce qui marche / ne marche pas / reste à faire (partie du bilan critique) | à faire |
 | T-12 | Clés Supabase au nouveau format | Le serveur lit `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY` ; `/api/health` renvoie 200 quand URL + 2 clés sont présentes, 503 avec la liste sinon ; anciens noms non acceptés ; aucune clé dans la réponse | fait |
+| T-13 | Charte graphique minimale | Variables CSS (couleurs, texte, espacements, statuts) ; composants bouton, champ, liste déroulante, case à cocher, badge, carte, header, navbar, footer, planning ; page `/charte-graphique` qui les présente tous ; un composant par fichier | fait |
