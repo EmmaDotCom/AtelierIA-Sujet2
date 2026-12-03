@@ -6,6 +6,8 @@ Format de chaque ligne : `- [Auteur] description`. Auteur : **Xavier** ou **Emma
 ## [Non publié]
 
 ### 2026-12-03
+- [Emma] T-12 : passage au nouveau format de clés Supabase : `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY` remplacent `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` (`server/utils/supabase.js`, `server/utils/health.js`) ; `SUPABASE_JWKS_URL` ajoutée, facultative ; `.env.example` commenté ; tests unitaires adaptés (+2 cas) ; le scénario E2E `02-api-sante` détecte aussi les préfixes `sb_publishable_` / `sb_secret_` ; README, CLAUDE.md, documentation-projet.md et commentaire de `supabase/schema.sql` mis à jour.
+- [Emma] Ajout de la dépendance `@supabase/server` (`package.json`, `package-lock.json`).
 - [Xavier] Suivi des jetons et du coût par ticket : script `scripts/session-tokens.mjs` (+ tests), règle ajoutée dans CLAUDE.md, colonnes « Jetons » et « Coût estimé » dans CARNET.md.
 - [Xavier] Clôture du ticket T-00 (initialisation du projet) dans CARNET.md, avec jetons, coût et erreurs de l'IA relevées.
 - [Xavier] Migration vers Nuxt 4 : `app/` (pages Vue), `server/` (API et utilitaires Supabase), `nuxt.config.ts` ; projet passé en modules ES ; `api/` et `public/index.html` supprimés ; `vercel.json` réduit au framework Nuxt.

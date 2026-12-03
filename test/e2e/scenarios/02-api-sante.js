@@ -14,7 +14,8 @@ export default {
         });
         await t.step("aucune valeur secrète exposée", async () => {
             const text = await (await t.page.request.get(`${t.base}api/health`)).text();
-            t.expect(!/eyJ|supabase\.co/.test(text), "la réponse ne doit contenir ni clé ni URL Supabase");
+            // eyJ = début des anciennes clés (JWT) ; sb_publishable_ / sb_secret_ = préfixes des nouvelles clés Supabase.
+            t.expect(!/eyJ|sb_publishable_|sb_secret_|supabase\.co/.test(text), "la réponse ne doit contenir ni clé ni URL Supabase");
         });
         await t.step("méthode non GET refusée", async () => {
             const response = await t.page.request.post(`${t.base}api/health`);

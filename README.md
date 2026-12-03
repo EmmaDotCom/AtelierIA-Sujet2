@@ -27,7 +27,7 @@ npm install
    ```bash
    cp .env.example .env        # Windows PowerShell : Copy-Item .env.example .env
    ```
-2. Renseigner dans `.env` les trois valeurs de Supabase (Project Settings > API) : `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Le fichier `.env` est ignoré par git : ne jamais le commiter ni le coller dans un prompt IA.
+2. Renseigner dans `.env` les valeurs de Supabase (Project Settings > API Keys) : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (clé `sb_publishable_…`, ex-« anon ») et `SUPABASE_SECRET_KEY` (clé `sb_secret_…`, ex-« service_role », serveur uniquement). `SUPABASE_JWKS_URL` est facultative pour l'instant (vérification des jetons, quand l'authentification sera codée). Vérifier avec `npm run dev` puis http://localhost:3000/api/health (200 = configuration complète, 503 = liste des variables manquantes). Le fichier `.env` est ignoré par git : ne jamais le commiter ni le coller dans un prompt IA.
 3. Créer les tables : ouvrir Supabase > SQL Editor, coller le contenu de `supabase/schema.sql` et l'exécuter (le script peut être rejoué sans risque).
 
 ## Lancer l'application
@@ -55,7 +55,7 @@ Si Chromium de Playwright n'est pas installé : `npx playwright install chromium
 ## Déployer sur Vercel
 
 1. Sur vercel.com : *Add New > Project*, importer le dépôt (Nuxt est détecté automatiquement, aucun réglage de build).
-2. Dans *Settings > Environment Variables*, ajouter `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`.
+2. Dans *Settings > Environment Variables*, ajouter `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY` (plus tard `SUPABASE_JWKS_URL`).
 3. Déployer, puis vérifier `https://<votre-domaine>/api/health`.
 
 ## Documentation

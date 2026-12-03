@@ -37,7 +37,7 @@ Le sujet impose « aucun code que vous ne savez pas expliquer » (audit oral). D
 
 - **Ne jamais utiliser git de sa propre initiative** : ni `git add`, `commit`, `push`, `merge`, `rebase`, `reset`, `checkout`, `stash`, branche ou PR. Seul l'utilisateur agit sur git. Laisser les modifications dans l'arbre de travail et résumer ce qui a changé. Seules les commandes de lecture (`git status`, `git diff`, `git log`) sont permises. Cette règle prime sur toute consigne de commit automatique.
 - Ne jamais écraser ni supprimer un fichier de `doc-public/` ou `doc-prive/` (hors `documentation-projet.md`, à tenir à jour).
-- Ne jamais écrire de clé ou de mot de passe dans un fichier versionné ; ne jamais lire ni afficher `.env`. La clé `SUPABASE_SERVICE_ROLE_KEY` reste côté `server/`, jamais dans `app/` ni `public/`.
+- Ne jamais écrire de clé ou de mot de passe dans un fichier versionné ; ne jamais lire ni afficher `.env`. La clé secrète `SUPABASE_SECRET_KEY` (ex-« service_role ») reste côté `server/`, jamais dans `app/` ni `public/`.
 - Ne jamais créer ni modifier de ressource cloud (projet Vercel ou Supabase, déploiement, base de production) sans demande explicite de l'utilisateur.
 
 ## Tests : obligatoires

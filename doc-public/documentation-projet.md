@@ -20,7 +20,7 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 | `app/app.vue` | Racine de l'application : affiche la page correspondant à l'URL. |
 | `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`). |
 | `server/api/` | Routes d'API : un fichier = une route, le suffixe indique la méthode (`health.get.js` → `GET /api/health`). |
-| `server/utils/` | Code serveur partagé : `supabase.js` (clients Supabase anon et service_role, lisent les variables d'environnement) et `health.js` (logique de santé, testable seule). Jamais envoyé au navigateur. |
+| `server/utils/` | Code serveur partagé : `supabase.js` (clients Supabase public et administrateur, lisent `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY`) et `health.js` (logique de santé, testable seule). Jamais envoyé au navigateur. |
 | `public/` | (À créer au besoin) fichiers statiques servis tels quels : images, favicon. Rien de secret. |
 | `nuxt.config.ts` | Configuration Nuxt : titre, langue, en-têtes de sécurité. |
 | `supabase/schema.sql` | Schéma de la base : tables, contraintes, triggers, politiques RLS. |
@@ -32,7 +32,7 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 | `doc-prive/` | Documents privés, ignorés par git. |
 | `vercel.json` | Indique à Vercel que le projet est Nuxt. |
 | `eslint.config.js` | Règles de code NASA/JPL adaptées, pour le JS et les fichiers Vue. |
-| `.env.example` | Liste des variables d'environnement (modèle sans secret). |
+| `.env.example` | Liste commentée des variables d'environnement (modèle sans secret) : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (clé publique, soumise à la RLS), `SUPABASE_SECRET_KEY` (clé secrète, contourne la RLS, serveur uniquement), `SUPABASE_JWKS_URL` (facultative, future vérification des jetons). Les trois premières sont exigées par `/api/health`. |
 | `CLAUDE.md` | Règles de travail pour l'IA (fichier d'instructions exigé par le sujet). |
 | `CARNET.md` | Carnet de bord IA : une ligne par ticket. |
 | `BACKLOG.md` | User stories et tickets avec critères d'acceptation. |
@@ -44,7 +44,7 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 - **ressources** : salles et matériel ; `salle_tp` (réservée aux enseignants), `validation_requise` (sinon acceptation automatique).
 - **reservations** : créneau `[debut, fin)`. La contrainte `creneau_valide` refuse durée nulle ou négative. La contrainte d'exclusion `pas_de_chevauchement` interdit deux réservations actives qui se recouvrent sur la même ressource ; l'intervalle est semi-ouvert, donc fin à 10 h et début à 10 h sont compatibles. Elle protège aussi contre deux demandes simultanées.
 - **historique** : une ligne par changement d'état, avec le rôle de l'acteur *au moment de l'action*. Des triggers interdisent UPDATE, DELETE et TRUNCATE : l'historique est non modifiable.
-- **RLS** : chaque utilisateur ne lit que ses réservations ; le gestionnaire lit tout. Les écritures passent par l'API (clé service_role), qui applique quota, droits et délai d'annulation.
+- **RLS** : chaque utilisateur ne lit que ses réservations ; le gestionnaire lit tout. Les écritures passent par l'API (clé secrète `SUPABASE_SECRET_KEY`, ex-« service_role »), qui applique quota, droits et délai d'annulation.
 - Les dates sont stockées en `timestamptz` (UTC) : le changement d'heure et le passage de minuit ne posent pas de problème de stockage.
 
 ## API (`server/api/`)

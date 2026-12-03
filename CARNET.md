@@ -20,6 +20,12 @@ Tarifs (dollars par million de jetons, source : référence API Anthropic, cache
 | Ticket | Auteur | Outil, modèle, effort | Ce que j'ai demandé | Verdict et raison | Jetons (entrée / sortie / cache lu / cache écrit) | Coût estimé | Temps estimé → réel | Commit |
 |--------|--------|-----------------------|---------------------|-------------------|--------------------------------------------------|-------------|---------------------|--------|
 | T-00 | Xavier | Claude Code, Sonnet 5.5, effort par défaut | Initialiser le projet : dossiers doc, CLAUDE.md, banc de test E2E avec rapport HTML, lecture des sujets, Changelog/carnet/backlog, Vercel + Supabase, migration Nuxt | **Corrigé** : structure acceptée après 3 corrections de l'IA (voir ci-dessous). À relire par l'équipe avant le commit | 76 / 45 831 / 3 156 399 / 145 964 (35 appels, hors dernier échange) | ≈ 1,36 $ | ? → ≈ 35 min (de 08:17 à 08:52 UTC, 2026-12-03) | à renseigner (Xavier) |
+| T-12 | Emma | Claude Code, Opus 5.5, effort par défaut | Vérifier l'installation de `@supabase/server`, configurer `.env`, puis adopter les nouveaux noms de clés Supabase (publishable / secret) dans le code, les tests et la doc | **Accepté** après plan validé par Emma ; cause du 503 trouvée : `.env` aux nouveaux noms alors que le code lisait les anciens. À relire avant le commit | 28 / 6 963 / 834 654 / 17 167 (13 appels, de 10:19 à 10:21 UTC ; échanges de diagnostic précédents non comptés) | ≈ 0,44 $ (tarifs Opus 5.5 du script, à revérifier) | ? → ≈ 35 min avec le diagnostic (09:45 à 10:21 UTC, 2026-12-03) | |
+
+### Détail T-12 : points d'attention
+- Les tests E2E ne démarraient pas tant que le `npm run dev` d'Emma tournait (verrou Nuxt « Another Nuxt dev server is already running ») : lancés avec `NUXT_IGNORE_LOCK=1`, sans arrêter son serveur.
+- Chromium de Playwright absent sur ce Mac (et pas d'Edge) : tests lancés avec `E2E_BROWSER=chrome` (Google Chrome installé).
+- L'IA n'a jamais lu `.env` : le diagnostic s'est fait par `/api/health` (noms des variables manquantes) et la taille du fichier.
 
 ### Détail T-00 : ce que l'IA a mal fait, et comment c'est apparu
 - Elle a supposé que Nuxt répond **405** aux méthodes non GET : le test E2E a montré **404**. Commentaire et test corrigés.

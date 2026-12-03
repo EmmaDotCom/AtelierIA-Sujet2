@@ -111,7 +111,7 @@ create policy ressources_gestion on ressources for all using (role_courant() = '
 
 drop policy if exists reservations_lecture on reservations;
 create policy reservations_lecture on reservations for select using (utilisateur_id = auth.uid() or role_courant() = 'gestionnaire');
--- Les créations et changements d'état passent par l'API (clé service_role) qui applique quota, droits et délai d'annulation.
+-- Les créations et changements d'état passent par l'API (clé secrète SUPABASE_SECRET_KEY, ex-« service_role ») qui applique quota, droits et délai d'annulation.
 
 drop policy if exists historique_lecture on historique;
 create policy historique_lecture on historique for select using (role_courant() = 'gestionnaire');
