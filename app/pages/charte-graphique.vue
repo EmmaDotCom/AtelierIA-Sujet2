@@ -69,7 +69,13 @@ const rappel = ref(true);
             <div class="ligne">
                 <AppButton v-for="variante in VARIANTES" :key="variante" :variante="variante">{{ variante }}</AppButton>
                 <AppButton disabled>désactivé</AppButton>
+                <AppButton to="/charte-graphique" variante="secondaire">lien (prop to)</AppButton>
             </div>
+            <AppButton grand class="exemple-grand">grand (prop grand)</AppButton>
+        </AppCard>
+
+        <AppCard titre="Choix du profil (AppChoixRole)" data-testid="section-choix-role">
+            <AppChoixRole :gauche="['enseignant', 'gestionnaire']" droite="etudiant" />
         </AppCard>
 
         <AppCard titre="Formulaire (AppInput, AppSelect, AppCheckbox)" data-testid="section-formulaire">
@@ -104,4 +110,5 @@ const rappel = ref(true);
 .echantillon__barre { height: 0.75rem; background: var(--c-accent); border-radius: var(--rayon); }
 .ligne { display: flex; flex-wrap: wrap; gap: var(--esp-3); }
 .formulaire { max-width: 26rem; }
+.exemple-grand { margin-top: var(--esp-3); }
 </style>

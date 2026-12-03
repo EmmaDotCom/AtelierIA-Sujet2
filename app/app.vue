@@ -1,7 +1,14 @@
 <!-- Racine de l'application : gabarit commun (en-tête, contenu de la page correspondant à l'URL, pied de page). -->
+<script setup>
+import { useRoute } from "#imports";
+import { estPageConnexion } from "~/utils/acces.js";
+
+const route = useRoute();
+</script>
+
 <template>
     <div class="site">
-        <AppHeader />
+        <AppHeader :sans-navigation="estPageConnexion(route.path)" />
         <main class="conteneur site__contenu">
             <NuxtPage />
         </main>

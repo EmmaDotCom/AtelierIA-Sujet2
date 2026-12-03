@@ -18,17 +18,19 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 | Chemin | Rôle |
 |--------|------|
 | `app/app.vue` | Racine de l'application : affiche la page correspondant à l'URL. |
-| `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`, `charte-graphique.vue` → `/charte-graphique`, catalogue des variables et composants à tenir à jour). |
+| `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`, `connexion/index.vue` → `/connexion` (choix du profil), `connexion/[role].vue` → `/connexion/etudiant` etc., `charte-graphique.vue` → `/charte-graphique`, catalogue des variables et composants à tenir à jour). |
 | `server/api/` | Routes d'API : un fichier = une route, le suffixe indique la méthode (`health.get.js` → `GET /api/health`). |
 | `server/utils/` | Code serveur partagé : `supabase.js` (clients Supabase public et administrateur, lisent `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY`) et `health.js` (logique de santé, testable seule). Jamais envoyé au navigateur. |
-| `app/components/` | Composants Vue réutilisables, un par fichier (règle dans CLAUDE.md) : `AppButton` (variantes), `AppChamp` (libellé + erreur, parent de `AppInput` et `AppSelect`), `AppCheckbox`, `AppBadge` (statut), `AppCard`, `AppHeader`, `AppNavbar`, `AppFooter`, `AppPlanning` (grille jour x heure, parent de `AppCreneau`). Nuxt les importe automatiquement. |
+| `app/components/` | Composants Vue réutilisables, un par fichier (règle dans CLAUDE.md) : `AppButton` (variantes), `AppChamp` (libellé + erreur, parent de `AppInput` et `AppSelect`), `AppCheckbox`, `AppBadge` (statut), `AppCard`, `AppHeader`, `AppNavbar`, `AppFooter`, `AppPlanning` (grille jour x heure, parent de `AppCreneau`), `AppChoixRole` (choix du profil). `AppButton` accepte `to` (lien) et `grand`. Nuxt les importe automatiquement. |
 | `app/assets/css/charte.css` | Charte graphique : variables (couleurs `--c-*`, tailles `--t-*`, espacements `--esp-*`, rayon), classes de statut `.statut--*`, styles de base (texte, focus, champs). Chargée sur toutes les pages par `nuxt.config.ts`. |
+| `app/middleware/acces.global.js` | Middleware exécuté à chaque navigation : redirige vers `/connexion` selon `redirection()` (`app/utils/acces.js`, testée seule). Tant que l'authentification n'existe pas (T-06), seules `/connexion`, `/connexion/<rôle>`, `/charte-graphique` et `/api/*` sont accessibles. |
+| `app/utils/roles.js` | Les trois rôles (`etudiant`, `enseignant`, `gestionnaire`, comme le schéma SQL) et leur libellé. |
 | `app/utils/statuts.js` | Liste des statuts de réservation (validée, demandée, refusée, annulée) et leur libellé, partagée par badges, créneaux et page de charte. |
 | `public/` | (À créer au besoin) fichiers statiques servis tels quels : images, favicon. Rien de secret. |
 | `nuxt.config.ts` | Configuration Nuxt : titre, langue, en-têtes de sécurité. |
 | `supabase/schema.sql` | Schéma de la base : tables, contraintes, triggers, politiques RLS. |
 | `test/unit/` | Tests unitaires des règles métier (`npm test`). |
-| `test/e2e/` | Tests de bout en bout : `run.js` (lanceur), `harness.js` (démarre `nuxt dev` sur un port libre + navigateur), `report.js` (rapport), `scenarios/` (un fichier par parcours : accueil, API santé, charte graphique). |
+| `test/e2e/` | Tests de bout en bout : `run.js` (lanceur), `harness.js` (démarre `nuxt dev` sur un port libre + navigateur), `report.js` (rapport), `scenarios/` (un fichier par parcours : redirection d'accueil, API santé, charte graphique, connexion). |
 | `test-results/e2e/` | Sorties des tests (ignoré par git) : `report.html`, `results.json`, captures. |
 | `scripts/session-tokens.mjs` | Calcule les jetons consommés et le coût estimé par ticket, à partir des journaux locaux de Claude Code (`--since`, `--until`, `--json`). Lecture seule. Testé par `test/unit/session-tokens.test.js`. |
 | `doc-public/` | Documents versionnés : sujets PDF et cette documentation. |
@@ -53,6 +55,9 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 ## API (`server/api/`)
 - `GET /api/health` : renvoie 200 si les trois variables Supabase sont définies, 503 sinon (liste les noms manquants, jamais les valeurs). Les autres méthodes sont refusées (404).
 - Les routes métier (réservations, validation, annulation) seront ajoutées par tickets, voir `BACKLOG.md`.
+
+## Connexion et rôles (sécurité)
+- La page de connexion est unique (`/connexion/[role]`) : le rôle choisi n'est qu'une indication d'affichage et ne donne aucun droit. Le rôle réel est lu par le serveur dans la table `profils` après authentification ; si le profil choisi diffère du rôle du compte, la connexion est refusée (à implémenter avec T-06). Chaque route d'API vérifie le rôle réel à chaque requête, la RLS Supabase servant de filet final : modifier le rôle dans une requête ne donne donc aucun accès.
 
 ## Tests
 - Unitaires (`npm test`) : `node:test`, sans serveur ; testent la logique pure (ex. `server/utils/health.js`).

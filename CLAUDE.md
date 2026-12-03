@@ -76,5 +76,6 @@ Tout code écrit ou modifié est testé avant livraison ; ne jamais annoncer « 
 ## Conventions
 
 - Code et commentaires en français, identifiants cohérents avec le reste du projet.
+- **Jamais d'émoji**, ni dans le code, les commentaires, les textes de l'interface, la documentation ou les messages (les icônes éventuelles sont des composants ou des images du projet).
 - Pas de secret dans le dépôt (`.env` ignoré).
 - Avant de livrer : tests unitaires, E2E et lint verts, Changelog et documentation à jour, puis résumé des changements à l'utilisateur.

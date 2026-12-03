@@ -1,7 +1,7 @@
 // Page /charte-graphique : elle se charge sans erreur, la charte CSS est appliquée et chaque composant est présenté.
 // Un scénario échoue aussi sur toute exception ou console.error (dont les avertissements de props invalides).
 
-const SECTIONS = ["couleurs", "typo", "espacements", "boutons", "formulaire", "badges", "planning", "structure"];
+const SECTIONS = ["couleurs", "typo", "espacements", "boutons", "choix-role", "formulaire", "badges", "planning", "structure"];
 
 export default {
     title: "Page /charte-graphique",
@@ -27,7 +27,7 @@ export default {
             await t.page.locator("[data-testid=section-couleurs] small", { hasText: "#2563eb" }).waitFor({ timeout: 5000 });
         });
         await t.step("boutons, champs et statuts", async () => {
-            t.expect(await t.page.locator("[data-testid=section-boutons] button").count() === 4, "4 boutons attendus (3 variantes + désactivé)");
+            t.expect(await t.page.locator("[data-testid=section-boutons] button").count() === 5, "5 boutons attendus (3 variantes, désactivé, grand) ; le lien est un <a>");
             t.expect(await t.page.locator("[data-testid=section-boutons] button:disabled").count() === 1, "1 bouton désactivé attendu");
             t.expect(await t.page.getByLabel("Adresse e-mail").count() === 1, "le libellé doit être lié au champ e-mail");
             t.expect(await t.page.locator("[role=alert]").count() === 1, "1 message d'erreur attendu");

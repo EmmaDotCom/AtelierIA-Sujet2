@@ -1,6 +1,9 @@
 <!-- En-tête du site : nom de l'application et barre de navigation. Les liens du menu sont listés ici (un seul endroit) ;
-     ajouter une ligne à LIENS quand une nouvelle page est créée. -->
+     ajouter une ligne à LIENS quand une nouvelle page est créée.
+     Prop sansNavigation : masque la navbar (pages de connexion, où l'utilisateur n'est pas encore connecté). -->
 <script setup>
+defineProps({ sansNavigation: { type: Boolean, default: false } });
+
 const LIENS = [
     { to: "/", libelle: "Accueil" },
     { to: "/charte-graphique", libelle: "Charte graphique" }
@@ -11,7 +14,7 @@ const LIENS = [
     <header class="entete">
         <div class="conteneur entete__interieur">
             <NuxtLink to="/" class="entete__titre">Réservations</NuxtLink>
-            <AppNavbar :liens="LIENS" />
+            <AppNavbar v-if="!sansNavigation" :liens="LIENS" />
         </div>
     </header>
 </template>
