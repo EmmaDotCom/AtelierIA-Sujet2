@@ -13,7 +13,7 @@ export default [
             globals: {
                 ...globals.node, ...globals.browser,
                 // Fonctions auto-importées par Nuxt dans server/ (disponibles sans import).
-                defineEventHandler: "readonly", setResponseStatus: "readonly", createError: "readonly", getQuery: "readonly", readBody: "readonly"
+                defineEventHandler: "readonly", setResponseStatus: "readonly", createError: "readonly", getQuery: "readonly", readBody: "readonly", getRequestHeader: "readonly"
             }
         },
         rules: {
