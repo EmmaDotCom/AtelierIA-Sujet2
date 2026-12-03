@@ -13,26 +13,27 @@ Cocher une case seulement quand ses tests passent **et** qu'Emma a validé.
   - aucun style travaillé, aucun composant partagé modifié ; Xavier peut les supprimer quand sa page existe.
 - À chaque étape : code commenté, `npm test`, `npm run test:e2e` et `npm run lint` passent, Changelog, documentation et CARNET à jour (voir [CLAUDE.md](CLAUDE.md)).
 
-## Étape 0 : cadre (faite le 2026-12-03, en attente de vérification)
-- [ ] **T-13 Architecture** : diagramme Mermaid dans `doc-public/documentation-projet.md` ; couches pages → routes `server/api/` → règles métier pures (`server/utils/`) → accès Supabase ; format d'erreur unique ; décisions avec leur raison ; clé secrète seulement dans `server/`.
+## Étape 0 : cadre (validée par Emma le 2026-12-03)
+- [x] **T-13 Architecture** : diagramme Mermaid dans `doc-public/documentation-projet.md` ; couches pages → routes `server/api/` → règles métier pures (`server/utils/`) → accès Supabase ; format d'erreur unique ; décisions avec leur raison ; clé secrète seulement dans `server/`.
 - [ ] **T-21 API intermédiaire entre le site et Supabase (sécurité)** : le navigateur ne parle **qu'à notre API** (`/api/*`), jamais directement à Supabase.
-  - [ ] Aucune clé ni URL Supabase dans le code envoyé au navigateur (pas de `@supabase/supabase-js` dans `app/`, rien dans `runtimeConfig.public`) ; vérifié par un test qui cherche ces valeurs dans le build client
+  - [x] Aucune clé ni URL Supabase dans le code envoyé au navigateur (pas de `@supabase/supabase-js` dans `app/`, rien dans `runtimeConfig.public`) ; vérifié par un test qui cherche ces valeurs dans le build client
   - [ ] *(reporté à T-15, qui a besoin des profils)* Connexion via `POST /api/auth/connexion` : le serveur appelle Supabase Auth et pose la session dans un **cookie `httpOnly`, `Secure`, `SameSite=Lax`** (le JavaScript de la page ne voit jamais le jeton) ; `POST /api/auth/deconnexion` l'efface
-  - [ ] Protection CSRF : les routes qui modifient (`POST`, `PATCH`, `DELETE`) vérifient l'en-tête `Origin`
+  - [x] Protection CSRF : les routes qui modifient (`POST`, `PATCH`, `DELETE`) vérifient l'en-tête `Origin`
   - [ ] Limite de tentatives (outil `limiteur.js` prêt ; branché sur les routes à T-15 et T-16) sur la connexion et sur l'envoi d'invitations (contre le forçage de mot de passe et le spam)
-  - [ ] Validation de chaque entrée (types, plages, identifiants) avant tout appel à Supabase ; réponses filtrées (jamais de colonne interne, d'e-mail d'un autre utilisateur ni de message d'erreur brut de la base)
-  - [ ] La RLS reste active en **seconde ligne de défense** : si une route oublie une vérification, la base refuse quand même
-- [ ] ✋ Vérification Emma
+  - [x] Validation de chaque entrée (types, plages, identifiants) avant tout appel à Supabase ; réponses filtrées (jamais de colonne interne, d'e-mail d'un autre utilisateur ni de message d'erreur brut de la base)
+  - [x] La RLS reste active en **seconde ligne de défense** : si une route oublie une vérification, la base refuse quand même
+- [x] ✋ Vérification Emma
 
-## Étape 1 : base de données
-- [ ] **T-01 Modèle de données** : schéma exécuté, RLS active, historique non modifiable.
+## Étape 1 : base de données (faite le 2026-12-03, en attente de vérification ; routes et page profil reportées à l'étape 2, car elles ont besoin de la connexion)
+- [x] **T-01 Modèle de données** (`npm run test:db` 9/9 sur le projet de test, 2026-12-03) : *Emma* exécute `schema.sql` dans le projet Supabase de test, renseigne `.env` (dont `SUPABASE_PROJET_TEST`) et lance `npm run test:db` ; schéma exécuté, RLS active, historique non modifiable.
 - [ ] **T-14 Rôles et permissions** (façon Discord, un seul rôle par personne)
-  - [ ] Ajouter `admin` au type `role_utilisateur`
-  - [ ] Table `permissions_role` (`reserver`, `reserver_salle_tp`, `valider_reservation`, `gerer_ressources`, `inviter`, `gerer_roles`, `voir_historique`) et fonction `a_permission()`
-  - [ ] Seul l'admin change un rôle ; ni son propre rôle, ni le dernier admin
-  - [ ] `historique_roles` non modifiable ; rôle relu en base à chaque requête
-  - [ ] Profil : nom, rôle, quota restant
-  - [ ] Page de test `profil-Emma.vue`
+  - [x] Ajouter `admin` : table `roles` (code, libellé, couleur, quota) à la place du type enum
+  - [x] Table `permissions_role` (`reserver`, `reserver_salle_tp`, `valider_reservation`, `gerer_ressources`, `inviter`, `gerer_roles`, `voir_historique`, + `inviter_tout_role`) et fonction `a_permission()`
+  - [x] Seul l'admin change un rôle ; ni son propre rôle, ni le dernier admin
+  - [x] `historique_roles` non modifiable ; rôle relu en base à chaque requête
+  - [ ] *(étape 2)* Profil : nom, rôle, quota restant — `GET /api/profil`, `PATCH /api/profils/:id/role`
+  - [ ] *(étape 2)* Page de test `profil-Emma.vue`
+- [x] **Partager la base avec Xavier** (document prêt ; il le reçoit quand Emma pousse) pour qu'il adapte le front : `doc-public/base-de-donnees.md` (diagramme des tables, colonnes, matrice rôles × permissions, données renvoyées par l'API), transmis par git ; accès au projet Supabase à lui donner par Emma si besoin
 - [ ] ✋ Vérification Emma
 
 ## Étape 2 : accès au site

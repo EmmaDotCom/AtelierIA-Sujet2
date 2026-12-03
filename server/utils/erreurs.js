@@ -41,6 +41,10 @@ const ERREURS_BASE = {
     "P0001": [409, "ACTION_INTERDITE", "Cette action est interdite."],
     // Refus de la sécurité par ligne (RLS) ou d'un droit SQL.
     "42501": [403, "ACCES_REFUSE", "Vous n'avez pas le droit d'effectuer cette action."],
+    // Paramètre invalide ou manquant passé à une fonction SQL (ex. changer_role sans rôle).
+    "22023": [400, "VALIDATION", "Un paramètre est manquant ou invalide."],
+    // Fonction SQL qui ne trouve pas l'élément demandé (ex. changer_role sur un profil inexistant).
+    "P0002": [404, "INTROUVABLE", "Élément introuvable."],
     // PostgREST : .single() n'a trouvé aucune ligne.
     "PGRST116": [404, "INTROUVABLE", "Élément introuvable."]
 };
