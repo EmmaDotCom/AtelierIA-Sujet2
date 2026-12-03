@@ -18,19 +18,21 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 | Chemin | Rôle |
 |--------|------|
 | `app/app.vue` | Racine de l'application : affiche la page correspondant à l'URL. |
-| `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`, `connexion/index.vue` → `/connexion` (choix du profil), `connexion/[role].vue` → `/connexion/etudiant` etc., `charte-graphique.vue` → `/charte-graphique`, catalogue des variables et composants à tenir à jour). |
+| `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`, `connexion/index.vue` → `/connexion` (choix du profil), `connexion/[role].vue` → `/connexion/etudiant` etc., `tableau-de-bord.vue`, `ressources.vue`, `planning.vue`, `compte.vue`, `acces-refuse.vue`, `[...slug].vue` (page introuvable, 404), `reservations/` (`nouvelle` : formulaire et planning modifiable côte à côte, liste, `[id]`), `enseignant/salles-tp.vue`, `gestion/` (`demandes`, `planning`, `roles`, `ressources/`, `historique`), `charte-graphique.vue` → `/charte-graphique`, catalogue des variables et composants à tenir à jour). |
 | `server/api/` | Routes d'API : un fichier = une route, le suffixe indique la méthode (`health.get.js` → `GET /api/health`). |
 | `server/utils/` | Code serveur partagé : `supabase.js` (clients Supabase public et administrateur, lisent `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY`) et `health.js` (logique de santé, testable seule). Jamais envoyé au navigateur. |
-| `app/components/` | Composants Vue réutilisables, un par fichier (règle dans CLAUDE.md) : `AppButton` (variantes), `AppChamp` (libellé + erreur, parent de `AppInput` et `AppSelect`), `AppCheckbox`, `AppBadge` (statut), `AppCard`, `AppHeader`, `AppNavbar`, `AppFooter`, `AppPlanning` (grille jour x heure, parent de `AppCreneau`), `AppChoixRole` (choix du profil). `AppButton` accepte `to` (lien) et `grand`. Nuxt les importe automatiquement. |
+| `app/components/` | Composants Vue réutilisables, un par fichier (règle dans CLAUDE.md) : `AppButton` (variantes), `AppChamp` (libellé + erreur, parent de `AppInput` et `AppSelect`), `AppCheckbox`, `AppBadge` (statut), `AppCard`, `AppHeader`, `AppNavbar`, `AppFooter`, `AppPlanning` (grille jour x heure, parent de `AppCreneau`, cliquable), `AppChoixRole` (choix du profil), `AppAlerte` (bandeaux), `AppTable` (tableau à cellules personnalisables par slot), `AppModal` (fenêtre ou volet latéral, `<dialog>` natif), `AppStat` (chiffre clé et barre de quota), `AppTimeline` (frise de l'historique), `AppSemaine`, `AppPagination`, `AppFormRessource` (formulaire partagé création et modification), `AppCreneauEditable` (bloc de la demande, glissable, enfant de `AppPlanning`). `AppButton` accepte `to` (lien) et `grand`. Nuxt les importe automatiquement. |
 | `app/assets/css/charte.css` | Charte graphique : variables (couleurs `--c-*`, tailles `--t-*`, espacements `--esp-*`, rayon), classes de statut `.statut--*`, styles de base (texte, focus, champs). Chargée sur toutes les pages par `nuxt.config.ts`. |
 | `app/middleware/acces.global.js` | Middleware exécuté à chaque navigation : redirige vers `/connexion` selon `redirection()` (`app/utils/acces.js`, testée seule). Tant que l'authentification n'existe pas (T-06), seules `/connexion`, `/connexion/<rôle>`, `/charte-graphique` et `/api/*` sont accessibles. |
 | `app/utils/roles.js` | Les trois rôles (`etudiant`, `enseignant`, `gestionnaire`, comme le schéma SQL) et leur libellé. |
+| `app/composables/useSession.js` | Session de MAQUETTE : le rôle choisi à la connexion est gardé dans un cookie. Ne prouve rien et ne donne aucun droit : remplacée par Supabase Auth au ticket T-06. |
+| `app/utils/` (autres) | `dates.js` (semaines, jours, UTC), `creneaux.js` (durée nulle ou négative, minuit, chevauchement, annulation à 24 h), `reservations.js` (vérification d'une demande : quota, TP, conflit, validation auto ou manuelle), `menus.js` (menu par rôle), `csv.js` (export sûr), `glisser.js` (calcul du glisser-déposer et du clavier, toujours un créneau d'au moins 1 h dans la plage), `donnees-maquette.js` (données factices, à remplacer par l'API). Tous purs et testés sans Nuxt. Attention : Nuxt auto-importe les exports de ce dossier, deux fichiers ne doivent pas exporter le même nom. |
 | `app/utils/statuts.js` | Liste des statuts de réservation (validée, demandée, refusée, annulée) et leur libellé, partagée par badges, créneaux et page de charte. |
 | `public/` | (À créer au besoin) fichiers statiques servis tels quels : images, favicon. Rien de secret. |
 | `nuxt.config.ts` | Configuration Nuxt : titre, langue, en-têtes de sécurité. |
 | `supabase/schema.sql` | Schéma de la base : tables, contraintes, triggers, politiques RLS. |
 | `test/unit/` | Tests unitaires des règles métier (`npm test`). |
-| `test/e2e/` | Tests de bout en bout : `run.js` (lanceur), `harness.js` (démarre `nuxt dev` sur un port libre + navigateur), `report.js` (rapport), `scenarios/` (un fichier par parcours : redirection d'accueil, API santé, charte graphique, connexion). |
+| `test/e2e/` | Tests de bout en bout : `run.js` (lanceur), `harness.js` (démarre `nuxt dev` sur un port libre + navigateur), `report.js` (rapport), `scenarios/` (un fichier par parcours : redirection d'accueil, API santé, charte graphique, connexion, parcours étudiant, enseignant et gestionnaire ; `test/e2e/aides.js` = ouverture d'une session de maquette). |
 | `test-results/e2e/` | Sorties des tests (ignoré par git) : `report.html`, `results.json`, captures. |
 | `scripts/session-tokens.mjs` | Calcule les jetons consommés et le coût estimé par ticket, à partir des journaux locaux de Claude Code (`--since`, `--until`, `--json`). Lecture seule. Testé par `test/unit/session-tokens.test.js`. |
 | `doc-public/` | Documents versionnés : sujets PDF et cette documentation. |
@@ -58,6 +60,13 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 
 ## Connexion et rôles (sécurité)
 - La page de connexion est unique (`/connexion/[role]`) : le rôle choisi n'est qu'une indication d'affichage et ne donne aucun droit. Le rôle réel est lu par le serveur dans la table `profils` après authentification ; si le profil choisi diffère du rôle du compte, la connexion est refusée (à implémenter avec T-06). Chaque route d'API vérifie le rôle réel à chaque requête, la RLS Supabase servant de filet final : modifier le rôle dans une requête ne donne donc aucun accès.
+
+### Maquette des écrans (état actuel)
+- Tous les écrans de chaque rôle existent sur **données factices** (`app/utils/donnees-maquette.js`, « maintenant » figé au 9 décembre 2026, 9 h UTC). Aucune base ni API n'est appelée.
+- Connexion simulée : tout e-mail et mot de passe non vides ouvrent la session du profil choisi (cookie `maquette_role`). Les règles d'accès (`app/utils/acces.js`) ne font que guider le parcours : **la vraie protection viendra du serveur** (rôle lu dans `profils`).
+- Les règles affichées (chevauchement, durée, quota, TP, annulation à 24 h) sont testées en unitaire mais seront refaites côté serveur (T-02 à T-07).
+- Planning modifiable (`/reservations/nouvelle`) : date, début et fin du formulaire sont l'unique source, le bloc du planning en est une vue ; glisser ou tirer un bord écrit dans ces champs. Pas d'une heure, plage 8 h - 22 h, 7 jours ; pas de créneau à cheval sur minuit dans cet écran (la règle est dans `creneaux.js`).
+- Choix de la maquette : salles de TP visibles mais grisées pour un étudiant ; créneaux à l'heure entière ; planning des autres affiché « Occupé » sans nom ; « gestion de salle » de l'enseignant = consulter et réserver les salles de TP.
 
 ## Tests
 - Unitaires (`npm test`) : `node:test`, sans serveur ; testent la logique pure (ex. `server/utils/health.js`).

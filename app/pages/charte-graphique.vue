@@ -5,6 +5,7 @@
 import { onMounted, reactive, ref } from "vue";
 import { useHead } from "#imports";
 import { LIBELLES_STATUT } from "~/utils/statuts.js";
+import { LUNDI_MAQUETTE } from "~/utils/donnees-maquette.js";
 
 useHead({ title: "Charte graphique" });
 
@@ -36,6 +37,20 @@ const email = ref("emma@exemple");
 const motDePasse = ref("");
 const role = ref("etudiant");
 const rappel = ref(true);
+
+// Démonstrations des composants de données et de fenêtres.
+const COLONNES = [{ cle: "nom", libelle: "Ressource" }, { cle: "statut", libelle: "Statut" }, { cle: "action", libelle: "Action" }];
+const LIGNES = [{ id: 1, nom: "Salle A", statut: "validee" }, { id: 2, nom: "Labo TP 2", statut: "demandee" }];
+const EVENEMENTS = [
+    { id: 1, quand: "02/12 10:02", titre: "Demande", detail: "par Camille (étudiant)" },
+    { id: 2, quand: "02/12 10:40", titre: "Refus", detail: "par Sophie (gestionnaire)" }
+];
+const lundi = ref(LUNDI_MAQUETTE);
+const page = ref(1);
+const modaleOuverte = ref(false);
+const voletOuvert = ref(false);
+const selection = ref({ jour: 2, debut: 10, fin: 12 });
+const creneauxOccupes = [{ id: 1, jour: 2, debut: 14, fin: 16, titre: "Occupé", statut: "annulee" }, { id: 2, jour: 0, debut: 9, fin: 11, titre: "Occupé", statut: "annulee" }];
 </script>
 
 <template>
@@ -95,6 +110,54 @@ const rappel = ref(true);
 
         <AppCard titre="Planning (AppPlanning, AppCreneau)" data-testid="section-planning">
             <AppPlanning :creneaux="CRENEAUX" />
+        </AppCard>
+
+        <AppCard titre="Planning modifiable (AppPlanning avec selection, AppCreneauEditable)" data-testid="section-planning-edition">
+            <AppPlanning v-model:selection="selection" :creneaux="creneauxOccupes" :heure-fin="18" />
+            <p>Sélection : jour {{ selection.jour + 1 }}, de {{ selection.debut }} h à {{ selection.fin }} h. Glisser le bloc, tirer ses bords, ou utiliser les flèches.</p>
+        </AppCard>
+
+        <AppCard titre="Bandeaux (AppAlerte)" data-testid="section-alertes">
+            <AppAlerte type="succes">Réservation validée.</AppAlerte>
+            <AppAlerte type="info" titre="Information">Les salles de TP sont réservées aux enseignants.</AppAlerte>
+            <AppAlerte type="avertissement">Ce jour compte 23 heures (changement d'heure).</AppAlerte>
+            <AppAlerte type="erreur">Salle A est déjà réservée de 9 h à 11 h.</AppAlerte>
+        </AppCard>
+
+        <AppCard titre="Chiffres clés (AppStat)" data-testid="section-stats">
+            <div class="grille">
+                <AppStat libelle="Quota" valeur="1 / 2 actives" :courant="1" :maximum="2" />
+                <AppStat libelle="Demandes en attente" valeur="4"><AppButton variante="secondaire">Traiter</AppButton></AppStat>
+            </div>
+        </AppCard>
+
+        <AppCard titre="Tableau (AppTable)" data-testid="section-tableau">
+            <AppTable :colonnes="COLONNES" :lignes="LIGNES" legende="Exemple de tableau">
+                <template #cell-statut="{ ligne }"><AppBadge :statut="ligne.statut" /></template>
+                <template #cell-action><AppButton variante="secondaire">Voir</AppButton></template>
+            </AppTable>
+            <AppTable :colonnes="COLONNES" :lignes="[]" vide="Aucune réservation." />
+            <AppPagination v-model="page" :total="3" />
+        </AppCard>
+
+        <AppCard titre="Frise et navigation par semaine (AppTimeline, AppSemaine)" data-testid="section-frise">
+            <AppSemaine v-model="lundi" />
+            <AppTimeline :evenements="EVENEMENTS" />
+        </AppCard>
+
+        <AppCard titre="Fenêtre et volet (AppModal)" data-testid="section-modale">
+            <div class="ligne">
+                <AppButton variante="secondaire" data-testid="ouvrir-modale" @click="modaleOuverte = true">Ouvrir la fenêtre</AppButton>
+                <AppButton variante="secondaire" data-testid="ouvrir-volet" @click="voletOuvert = true">Ouvrir le volet</AppButton>
+            </div>
+            <AppModal v-model="modaleOuverte" titre="Annuler la réservation ?">
+                <p>Salle A, jeu. 10 déc., 8 h - 10 h.</p>
+                <template #actions>
+                    <AppButton variante="secondaire" @click="modaleOuverte = false">Garder</AppButton>
+                    <AppButton variante="danger" @click="modaleOuverte = false">Oui, annuler</AppButton>
+                </template>
+            </AppModal>
+            <AppModal v-model="voletOuvert" titre="Détail du créneau" cote="droite"><p>Salle A, lundi 8 h - 10 h.</p></AppModal>
         </AppCard>
 
         <AppCard titre="Header, navbar et footer (AppHeader, AppNavbar, AppFooter)" data-testid="section-structure">

@@ -14,3 +14,11 @@ export const LIBELLES_STATUT = {
 export function estStatut(statut) {
     return typeof statut === "string" && Object.hasOwn(LIBELLES_STATUT, statut);
 }
+
+// Type de bandeau (AppAlerte) -> classe de couleur de statut : une seule palette pour badges, créneaux et bandeaux.
+export const CLASSE_ALERTE = {
+    succes: "statut--validee",
+    info: "statut--annulee",
+    avertissement: "statut--demandee",
+    erreur: "statut--refusee"
+};

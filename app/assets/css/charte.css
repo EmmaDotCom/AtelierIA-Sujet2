@@ -30,6 +30,7 @@
     --esp-4: 1.5rem;
     --esp-5: 2rem;
     --rayon: 0.5rem;
+    --ombre: 0 8px 24px rgb(15 23 42 / 20%); /* modales et volets */
 
     /* Largeur maximale du contenu. */
     --largeur: 64rem;
@@ -40,6 +41,8 @@
 .statut--validee { --statut-fond: #dcfce7; --statut-texte: #14532d; --statut-bord: var(--c-succes); }
 .statut--demandee { --statut-fond: #fef3c7; --statut-texte: #78350f; --statut-bord: var(--c-attente); }
 .statut--refusee { --statut-fond: #fee2e2; --statut-texte: #7f1d1d; --statut-bord: var(--c-erreur); }
+/* Réservation en cours de saisie dans le planning modifiable (AppCreneauEditable) : couleur d'accent, distincte des statuts. */
+.statut--selection { --statut-fond: #dbeafe; --statut-texte: #1e3a8a; --statut-bord: var(--c-accent); }
 .statut--annulee { --statut-fond: #e2e8f0; --statut-texte: #334155; --statut-bord: var(--c-texte-doux); }
 
 *, *::before, *::after { box-sizing: border-box; }
