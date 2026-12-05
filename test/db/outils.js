@@ -78,7 +78,7 @@ export async function seConnecter(ctx, utilisateur) {
 }
 
 // Nettoyage best effort : supprime les comptes créés (le profil suit par « on delete cascade »).
-// Un compte référencé par un historique non modifiable ne peut pas être supprimé : c'est voulu, on le signale.
+// Un compte référencé par un historique non modifiable ne peut pas être supprimé : c'est voulu ; il est désactivé.
 export async function nettoyer(ctx) {
     if (!ctx?.serveur) {
         return;
@@ -91,7 +91,12 @@ export async function nettoyer(ctx) {
         }
     }
     if (conserves.length > 0) {
-        console.log(`[test:db] ${conserves.length} compte(s) de test conservé(s) car présents dans un historique non modifiable.`);
+        // Comptes gardés : on les DÉSACTIVE, pour qu'ils ne comptent plus (dernier admin, listes) et ne puissent rien faire.
+        const { error } = await ctx.serveur.from("profils").update({ actif: false }).in("id", conserves);
+        if (error) {
+            console.error("[test:db] désactivation des comptes conservés impossible :", error.message);
+        }
+        console.log(`[test:db] ${conserves.length} compte(s) de test conservé(s) (historique non modifiable), désactivé(s).`);
     }
 }
 

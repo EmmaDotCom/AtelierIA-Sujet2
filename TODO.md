@@ -17,14 +17,14 @@ Cocher une case seulement quand ses tests passent **et** qu'Emma a validé.
 - [x] **T-13 Architecture** : diagramme Mermaid dans `doc-public/documentation-projet.md` ; couches pages → routes `server/api/` → règles métier pures (`server/utils/`) → accès Supabase ; format d'erreur unique ; décisions avec leur raison ; clé secrète seulement dans `server/`.
 - [ ] **T-21 API intermédiaire entre le site et Supabase (sécurité)** : le navigateur ne parle **qu'à notre API** (`/api/*`), jamais directement à Supabase.
   - [x] Aucune clé ni URL Supabase dans le code envoyé au navigateur (pas de `@supabase/supabase-js` dans `app/`, rien dans `runtimeConfig.public`) ; vérifié par un test qui cherche ces valeurs dans le build client
-  - [ ] *(reporté à T-15, qui a besoin des profils)* Connexion via `POST /api/auth/connexion` : le serveur appelle Supabase Auth et pose la session dans un **cookie `httpOnly`, `Secure`, `SameSite=Lax`** (le JavaScript de la page ne voit jamais le jeton) ; `POST /api/auth/deconnexion` l'efface
+  - [x] *(fait avec T-15)* Connexion via `POST /api/auth/connexion` : le serveur appelle Supabase Auth et pose la session dans un **cookie `httpOnly`, `Secure`, `SameSite=Lax`** (le JavaScript de la page ne voit jamais le jeton) ; `POST /api/auth/deconnexion` l'efface
   - [x] Protection CSRF : les routes qui modifient (`POST`, `PATCH`, `DELETE`) vérifient l'en-tête `Origin`
-  - [ ] Limite de tentatives (outil `limiteur.js` prêt ; branché sur les routes à T-15 et T-16) sur la connexion et sur l'envoi d'invitations (contre le forçage de mot de passe et le spam)
+  - [x] Limite de tentatives (branchée sur la connexion et la création de comptes) sur la connexion et sur l'envoi d'invitations (contre le forçage de mot de passe et le spam)
   - [x] Validation de chaque entrée (types, plages, identifiants) avant tout appel à Supabase ; réponses filtrées (jamais de colonne interne, d'e-mail d'un autre utilisateur ni de message d'erreur brut de la base)
   - [x] La RLS reste active en **seconde ligne de défense** : si une route oublie une vérification, la base refuse quand même
 - [x] ✋ Vérification Emma
 
-## Étape 1 : base de données (faite le 2026-12-03, en attente de vérification ; routes et page profil reportées à l'étape 2, car elles ont besoin de la connexion)
+## Étape 1 : base de données (validée par Emma le 2026-12-03 ; routes et page profil reportées à l'étape 2)
 - [x] **T-01 Modèle de données** (`npm run test:db` 9/9 sur le projet de test, 2026-12-03) : *Emma* exécute `schema.sql` dans le projet Supabase de test, renseigne `.env` (dont `SUPABASE_PROJET_TEST`) et lance `npm run test:db` ; schéma exécuté, RLS active, historique non modifiable.
 - [ ] **T-14 Rôles et permissions** (façon Discord, un seul rôle par personne)
   - [x] Ajouter `admin` : table `roles` (code, libellé, couleur, quota) à la place du type enum
@@ -34,10 +34,17 @@ Cocher une case seulement quand ses tests passent **et** qu'Emma a validé.
   - [ ] *(étape 2)* Profil : nom, rôle, quota restant — `GET /api/profil`, `PATCH /api/profils/:id/role`
   - [ ] *(étape 2)* Page de test `profil-Emma.vue`
 - [x] **Partager la base avec Xavier** (document prêt ; il le reçoit quand Emma pousse) pour qu'il adapte le front : `doc-public/base-de-donnees.md` (diagramme des tables, colonnes, matrice rôles × permissions, données renvoyées par l'API), transmis par git ; accès au projet Supabase à lui donner par Emma si besoin
+- [x] ✋ Vérification Emma
+
+## Étape 2a : connexion, session, profil, création de comptes (faite le 2026-12-03, en attente de vérification)
+Décisions d'Emma (2026-12-03) : mot de passe de 10 caractères minimum ; jeton d'environ 1 h renouvelé automatiquement, cookie de renouvellement de 30 jours ; invitation par e-mail repoussée en **bonus** (étape 2b, à la fin).
+- [x] **T-15 Authentification** : connexion par notre API, session en cookies `httpOnly` ; jeton vérifié côté serveur (`verifyCredentials` de `@supabase/server`) et renouvelé automatiquement ; 401 sans session, 403 sans permission ou compte désactivé ; déconnexion ; limite de 5 tentatives par minute. Page de test `connexion-Emma.vue`.
+- [x] **T-14 (fin)** `GET /api/profil`, `GET /api/profils`, `PATCH /api/profils/:id/role` ; page de test `profil-Emma.vue`.
+- [x] **T-22 Création de comptes** (remplace l'invitation tant qu'elle n'est pas faite) : `POST /api/comptes` réservé à la permission `inviter` ; gestionnaire → étudiant ou enseignant, admin → tous les rôles ; mot de passe provisoire de 10 caractères minimum.
+- [x] Script `supabase/premier-admin.sql` (premier compte admin), documenté dans le README.
 - [ ] ✋ Vérification Emma
 
-## Étape 2 : accès au site
-- [ ] **T-15 Authentification** : jeton lu dans le cookie de session (T-21) et vérifié côté serveur ; 401 sans jeton valide, 403 sans permission, redirection vers `/connexion`, déconnexion, compte désactivé refusé. Page de test `connexion-Emma.vue`.
+## Étape 2b (BONUS, à la fin si le temps le permet) : invitation par e-mail
 - [ ] **T-16 Inscription sur invitation**
   - [ ] `POST /api/invitations` (permission `inviter` : gestionnaire pour étudiant/enseignant, admin pour tous les rôles ; gestionnaire qui invite un gestionnaire ou un admin → 403)
   - [ ] Table `invitations` : expiration 7 jours, usage unique, le rôle vient de l'invitation

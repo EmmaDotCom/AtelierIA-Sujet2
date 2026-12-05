@@ -1,7 +1,7 @@
 // Teste les contrôles d'entrée (server/utils/validation.js) : valeurs valides, vides, de mauvais type, et cas limites.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { exigerIdentifiant, exigerTexte, exigerEmail, exigerDate, exigerChoix } from "../../server/utils/validation.js";
+import { exigerIdentifiant, exigerTexte, exigerEmail, exigerDate, exigerChoix, exigerUuid, exigerMotDePasse } from "../../server/utils/validation.js";
 import { ErreurApi } from "../../server/utils/erreurs.js";
 
 // Vérifie qu'un appel est refusé par une erreur de validation 400 (et pas par un plantage).
@@ -62,4 +62,20 @@ test("exigerChoix : valeur de la liste acceptée, autre refusée", () => {
 
 test("nom de champ absent -> erreur de programmation (TypeError), pas une erreur utilisateur", () => {
     assert.throws(() => exigerIdentifiant(1, ""), TypeError);
+});
+
+test("exigerUuid : identifiant de compte accepté (mis en minuscules), le reste refusé", () => {
+    assert.equal(exigerUuid("3F2504E0-4F89-41D3-9A0C-0305E82C3301", "id"), "3f2504e0-4f89-41d3-9a0c-0305e82c3301");
+    for (const mauvais of ["", "12", "3f2504e0-4f89-41d3-9a0c", "3f2504e0-4f89-41d3-9a0c-0305e82c3301; drop", null]) {
+        refuse(() => exigerUuid(mauvais, "id"));
+    }
+});
+
+test("exigerMotDePasse : 10 caractères minimum (décision d'Emma), 72 maximum, espaces conservés", () => {
+    refuse(() => exigerMotDePasse("123456789"));
+    assert.equal(exigerMotDePasse("1234567890"), "1234567890", "pile 10 : accepté");
+    assert.equal(exigerMotDePasse("  espaces  "), "  espaces  ");
+    assert.equal(exigerMotDePasse("x".repeat(72)).length, 72);
+    refuse(() => exigerMotDePasse("x".repeat(73)));
+    refuse(() => exigerMotDePasse(1234567890));
 });

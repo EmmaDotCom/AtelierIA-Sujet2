@@ -29,6 +29,7 @@ npm install
    ```
 2. Renseigner dans `.env` les valeurs de Supabase (Project Settings > API Keys) : `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (clé `sb_publishable_…`, ex-« anon ») et `SUPABASE_SECRET_KEY` (clé `sb_secret_…`, ex-« service_role », serveur uniquement). `SUPABASE_JWKS_URL` est facultative pour l'instant (vérification des jetons, quand l'authentification sera codée). Vérifier avec `npm run dev` puis http://localhost:3000/api/health (200 = configuration complète, 503 = liste des variables manquantes). Le fichier `.env` est ignoré par git : ne jamais le commiter ni le coller dans un prompt IA.
 3. Créer les tables : ouvrir Supabase > SQL Editor, coller le contenu de `supabase/schema.sql` et l'exécuter (le script peut être rejoué sans risque).
+4. Créer le premier admin (personne ne peut s'inscrire seul ; les comptes sont créés par un gestionnaire ou un admin) : Supabase > Authentication > Users > *Add user* (e-mail, mot de passe de 10 caractères minimum, *Auto Confirm User*), puis exécuter `supabase/premier-admin.sql` dans le SQL Editor après y avoir mis l'adresse et le nom. Se connecter ensuite sur http://localhost:3000/connexion-Emma (page de test).
 
 ## Lancer l'application
 
@@ -57,6 +58,7 @@ Ils tournent sur le **projet Supabase de test** (celui de `SUPABASE_URL` dans `.
 
 Les tests créent de vrais comptes (`test-…@example.com`) et des données. Ils suppriment ce qui peut l'être à la fin. Les lignes d'historique, non modifiables par conception, et les comptes qu'elles citent restent dans la base de test. Garde-fou : si `SUPABASE_PROJET_TEST` est vide (production, Vercel) ou ne correspond pas à `SUPABASE_URL`, les tests refusent de tourner.
 
+Le scénario E2E `04-connexion` a besoin du projet Supabase de test (`.env` complet, `SUPABASE_PROJET_TEST` renseigné, `schema.sql` exécuté) : il y crée puis supprime ou désactive des comptes de test.
 Le test E2E démarre lui-même l'application ; il produit un rapport avec captures d'écran : `test-results/e2e/report.html` (ouvrir dans le navigateur).
 Options : `npm run test:e2e -- --only=01-accueil`, `npm run test:e2e -- --headed` (navigateur visible) ; variables `E2E_BROWSER=msedge|chrome`, `CHROMIUM_PATH=<exécutable>`.
 Si Chromium de Playwright n'est pas installé : `npx playwright install chromium` (sinon Edge est utilisé automatiquement sous Windows).

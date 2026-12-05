@@ -119,13 +119,17 @@ Règles appliquées par la base, que le front n'a pas besoin de refaire :
 - tout changement de rôle est écrit dans `historique_roles` ;
 - un rôle modifié s'applique tout de suite, sans reconnexion.
 
-## Ce que l'API renverra (prévisionnel, précisé ticket par ticket)
+## Ce que l'API renvoie (✓ = disponible ; le reste est prévisionnel)
 
 | Route | Étape | Réponse (forme) |
 |-------|-------|-----------------|
-| `GET /api/profil` | 2 (T-15) | `{ id, nom, role: { code, libelle, couleur }, permissions: [codes], quota: { max, utilise } }` |
-| `PATCH /api/profils/:id/role` | 2 | corps `{ role }` ; réponse : le profil mis à jour |
-| `POST /api/invitations` | 2 (T-16) | corps `{ email, role }` ; le `role` doit faire partie des rôles que l'on a le droit d'inviter |
+| ✓ `POST /api/auth/connexion` | 2a (T-15) | corps `{ email, motDePasse }` ; réponse : le profil (comme `GET /api/profil`). La session est dans des cookies `httpOnly` : le front n'a **aucun jeton** à gérer, `$fetch('/api/…')` suffit |
+| ✓ `POST /api/auth/deconnexion` | 2a | `{ deconnecte: true }` |
+| ✓ `GET /api/profil` | 2a (T-15) | `{ id, nom, role: { code, libelle, couleur }, permissions: [codes], quota: { max, utilise, restant }, rolesAttribuables: [codes] }`. 401 `NON_CONNECTE` sans session |
+| ✓ `GET /api/profils` | 2a | `[{ id, nom, actif, role: { code, libelle, couleur } }]` (permission `gerer_roles`) |
+| ✓ `PATCH /api/profils/:id/role` | 2a | corps `{ role }` ; réponse : le profil mis à jour |
+| ✓ `POST /api/comptes` | 2a (T-22) | corps `{ email, nom, role, motDePasse }` (10 caractères min.) ; le `role` doit être dans `rolesAttribuables` du profil ; réponse 201 `{ id, email, nom, role }` |
+| `POST /api/invitations` | bonus (T-16) | corps `{ email, role }` : invitation par e-mail, si le temps le permet |
 | `GET /api/ressources?type=salle` | 4 (T-17) | `[{ id, nom, type, salle_tp, validation_requise, reservable }]` |
 | `GET /api/ressources/:id/occupation?semaine=AAAA-MM-JJ` | 4 (T-18) | `[{ debut, fin, statut }]`, **sans** l'identité de la personne qui a réservé |
 | `POST /api/reservations` | 4 (T-19) | corps `{ ressource_id, debut, fin }` ; réponse : la réservation avec son statut |
@@ -145,5 +149,10 @@ Affiche `message` à l'utilisateur. Utilise `data.code` dans le code du front (p
 | `INTROUVABLE` | 404 | Élément inexistant |
 | `CRENEAU_PRIS` | 409 | Chevauchement avec une réservation existante |
 | `PROPRE_ROLE`, `DERNIER_ADMIN` | 409 | Changement de rôle interdit |
+| `NON_CONNECTE` | 401 | Pas de session (rediriger vers la connexion) |
+| `IDENTIFIANTS_INVALIDES` | 401 | Mauvais e-mail ou mot de passe |
+| `COMPTE_DESACTIVE` | 403 | Compte désactivé |
+| `ROLE_NON_AUTORISE` | 403 | Création d'un compte avec un rôle que l'on n'a pas le droit d'attribuer |
+| `EMAIL_DEJA_UTILISE` | 409 | Adresse déjà associée à un compte |
 | `TROP_DE_TENTATIVES` | 429 | Trop d'essais (connexion, invitations) |
 | `ERREUR_INTERNE` | 500 | Problème serveur (détail seulement dans les journaux du serveur) |

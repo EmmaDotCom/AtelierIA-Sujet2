@@ -19,12 +19,15 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 |--------|------|
 | `app/app.vue` | Racine de l'application : affiche la page correspondant à l'URL. |
 | `app/pages/` | Pages du site : un fichier = une route (`index.vue` → `/`). |
+| `app/middleware/connecte.js` | Middleware de page : une page qui déclare `definePageMeta({ middleware: "connecte" })` renvoie vers `/connexion-Emma` sans session. Commun avec le front de Xavier. La vraie protection reste l'API (401). |
+| `app/components/*Emma.vue` | Composants de test d'Emma (`GestionRolesEmma`, `CreationCompteEmma`), utilisés par `profil-Emma.vue`. |
 | `server/api/` | Routes d'API : un fichier = une route, le suffixe indique la méthode (`health.get.js` → `GET /api/health`). |
 | `server/middleware/` | Code exécuté avant chaque requête serveur : `origine.js` refuse en 403 les modifications de `/api/*` venant d'une autre origine (CSRF). |
-| `server/utils/` | Code serveur partagé, jamais envoyé au navigateur, importé explicitement : `supabase.js` (clients Supabase public et administrateur, lisent `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY`), `health.js` (logique de santé), `erreurs.js` (format d'erreur unique, traduction des erreurs PostgreSQL), `validation.js` (contrôle des entrées), `origine.js` (décision CSRF), `limiteur.js` (limite de tentatives), `regles/roles.js` (règles des rôles et permissions). Tous purs et testables sans serveur, sauf `supabase.js`. `regles/` contient les règles métier pures. À venir : `depots/` (seul endroit qui appelle Supabase). |
+| `server/utils/` | Code serveur partagé, jamais envoyé au navigateur, importé explicitement : `supabase.js` (clients Supabase public et administrateur, lisent `SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SECRET_KEY`), `health.js` (logique de santé), `erreurs.js` (format d'erreur unique, traduction des erreurs PostgreSQL), `validation.js` (contrôle des entrées), `origine.js` (décision CSRF), `limiteur.js` (limite de tentatives), `cookies.js` (noms et options des cookies de session), `regles/roles.js` (règles des rôles et permissions), `regles/profil.js` (profil renvoyé au navigateur). Ces fichiers sont purs et testés sans serveur. Fichiers qui utilisent Nuxt ou Supabase, testés de bout en bout : `supabase.js`, `session.js` (cookies, vérification du jeton par `verifyCredentials` de `@supabase/server`, renouvellement, chargement du profil actif), `route.js` (enrobage des routes : format d'erreur unique, lecture du corps) et `depots/profils.js` (seul endroit qui lit et écrit profils, rôles et comptes dans Supabase). |
 | `public/` | (À créer au besoin) fichiers statiques servis tels quels : images, favicon. Rien de secret. |
 | `nuxt.config.ts` | Configuration Nuxt : titre, langue, en-têtes de sécurité. |
 | `supabase/schema.sql` | Schéma de la base : tables, contraintes, triggers, fonctions, politiques RLS. Rejouable. |
+| `supabase/premier-admin.sql` | Donne le rôle admin au premier compte, créé à la main dans Supabase. À faire une fois par projet. |
 | `doc-public/base-de-donnees.md` | Guide de la base pour le front (Xavier) : diagramme, colonnes, permissions, réponses prévues de l'API, codes d'erreur. |
 | `test/db/` | Tests de la base (`npm run test:db`) sur le projet Supabase **de test**, via ses clés et `@supabase/supabase-js` : `garde.js` (refuse tout projet autre que `SUPABASE_PROJET_TEST`), `outils.js` (comptes de test, connexion réelle, nettoyage), `roles.test.js`. |
 | `test/unit/` | Tests unitaires des règles métier (`npm test`). |
@@ -40,7 +43,7 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 | `CARNET.md` | Carnet de bord IA : une ligne par ticket. |
 | `BACKLOG.md` | User stories et tickets avec critères d'acceptation. |
 | `TODO.md` | Liste de travail d'Emma (back-end et architecture), par étapes avec une vérification entre chacune. |
-| `app/pages/*-Emma.vue` | (À venir) pages de test minimales créées par Emma pour vérifier le back-end ; le vrai front est fait par Xavier, qui les remplace. |
+| `app/pages/*-Emma.vue` | Pages de test minimales créées par Emma pour vérifier le back-end : `connexion-Emma.vue`, `profil-Emma.vue`. Le vrai front est fait par Xavier, qui les remplace. |
 | `Changelog.md` | Journal de toutes les modifications, avec l'auteur (Xavier ou Emma). |
 
 ## Architecture (ticket T-13)
@@ -100,13 +103,20 @@ Guide détaillé pour le front (diagramme des tables, colonnes, matrice des perm
 
 ## API (`server/api/`)
 - `GET /api/health` : renvoie 200 si les trois variables Supabase sont définies, 503 sinon (liste les noms manquants, jamais les valeurs). Les autres méthodes sont refusées (404).
-- Les routes métier (réservations, validation, annulation) seront ajoutées par tickets, voir `BACKLOG.md`.
+- `POST /api/auth/connexion` (T-15) : corps `{ email, motDePasse }`. Vérifie auprès de Supabase Auth et range la session dans deux cookies `httpOnly`, `SameSite=Lax`, `Secure` hors local : `resa_acces` (jeton, environ 1 h) et `resa_renouvellement` (30 jours, chemin `/api`). Renvoie le profil. Erreurs : 401 `IDENTIFIANTS_INVALIDES` (même message que l'adresse existe ou non), 403 `COMPTE_DESACTIVE`, 429 au-delà de 5 tentatives par minute (adresse IP + e-mail).
+- `POST /api/auth/deconnexion` : révoque la session chez Supabase et efface les cookies.
+- `GET /api/profil` : `{ id, nom, role: { code, libelle, couleur }, permissions, quota: { max, utilise, restant }, rolesAttribuables }`. 401 sans session.
+- `GET /api/profils` : liste des profils (permission `gerer_roles`).
+- `PATCH /api/profils/:id/role` : corps `{ role }`. Erreurs : 403 `PERMISSION_MANQUANTE`, 409 `PROPRE_ROLE` ou `DERNIER_ADMIN`, 404. Passe par `changer_role` dans la base, qui écrit l'historique.
+- `POST /api/comptes` (T-22) : corps `{ email, nom, role, motDePasse }` (10 caractères minimum). Réservé à la permission `inviter`. Le gestionnaire crée des étudiants et des enseignants, l'admin tous les rôles (sinon 403 `ROLE_NON_AUTORISE`). Adresse déjà prise : 409 `EMAIL_DEJA_UTILISE`.
+- **Session** : chaque route protégée appelle `exigerUtilisateur(event)`. Le jeton du cookie est vérifié (signature JWKS, émetteur, audience `authenticated`) et renouvelé automatiquement s'il a expiré. Le profil et les permissions sont **relus en base à chaque requête**, donc un changement de rôle ou une désactivation s'applique tout de suite.
+- Les routes de réservation (ressources, calendrier, demandes) arrivent avec les étapes 3 et 4, voir `BACKLOG.md`.
 - **Principe de sécurité (décision du 2026-12-03, ticket T-21)** : l'API est le seul intermédiaire entre le site et Supabase. Le navigateur n'appelle que `/api/*` et ne reçoit jamais de clé ni d'URL Supabase. La session est gardée dans un cookie `httpOnly`. La RLS reste active en seconde ligne de défense.
 
 ## Tests
 - Unitaires (`npm test`) : `node:test`, sans serveur ; testent la logique pure (`health`, `erreurs`, `validation`, `origine`, `limiteur`, `regles/roles` dans `server/utils/`, et le garde-fou `test/db/garde.js`).
 - Base (`npm run test:db`) : passe par l'API Supabase du projet **de test**, comme le serveur (clé secrète) et comme un utilisateur connecté (clé publique et vrai jeton, donc RLS réelle). Le schéma doit avoir été exécuté dans le SQL Editor de ce projet. Les comptes et données de test sont supprimés à la fin, sauf ce qu'un historique non modifiable référence. Un garde-fou refuse de tourner si `SUPABASE_URL` ne correspond pas à `SUPABASE_PROJET_TEST`. Couvre : matrice des permissions, quotas, `changer_role` (permission, soi-même, dernier admin, rôle inconnu), trigger de protection du rôle, historiques non modifiables, chevauchement, durée nulle, RLS.
-- E2E (`npm run test:e2e`) : lancent `nuxt dev`, ouvrent un navigateur, enchaînent des étapes et des captures, puis écrivent `test-results/e2e/report.html`. Un scénario échoue aussi sur toute exception ou `console.error` de la page. Le scénario `03-securite` vérifie qu'un `POST` d'une autre origine reçoit 403 et que le HTML et le JavaScript reçus par le navigateur ne contiennent aucune trace Supabase (noms de variables, préfixes de clés, domaine).
+- E2E (`npm run test:e2e`) : lancent `nuxt dev`, ouvrent un navigateur, enchaînent des étapes et des captures, puis écrivent `test-results/e2e/report.html`. Un scénario échoue aussi sur toute exception ou `console.error` de la page. Un scénario peut déclarer `erreursConsoleAttendues` (motifs) pour les refus volontaires de l'API que Chrome écrit en console (« Failed to load resource : 401 ») : seules celles-là sont ignorées. Le scénario `04-connexion` crée de vrais comptes sur le projet Supabase de test (il charge `.env` et exige `SUPABASE_PROJET_TEST`) et vérifie : 401 sans session, renvoi vers la connexion, mauvais mot de passe, limite de tentatives (429), cookie `httpOnly` invisible pour `document.cookie`, 403 pour un étudiant qui change un rôle, déconnexion, changement de rôle par un admin depuis la page, 409 sur son propre rôle, création de compte (9 caractères → 400, 10 → 201, doublon → 409), gestionnaire limité aux rôles étudiant et enseignant, compte désactivé refusé. Le scénario `03-securite` vérifie qu'un `POST` d'une autre origine reçoit 403 et que le HTML et le JavaScript reçus par le navigateur ne contiennent aucune trace Supabase (noms de variables, préfixes de clés, domaine).
 
 Les commandes détaillées (installation, configuration, lancement, tests, déploiement Vercel) sont dans le [README](../README.md).
 

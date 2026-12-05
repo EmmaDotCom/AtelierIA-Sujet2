@@ -84,6 +84,33 @@ function jourExiste(texteIso) {
     return verif.getUTCFullYear() === annee && verif.getUTCMonth() === mois - 1 && verif.getUTCDate() === jour;
 }
 
+// Identifiant de compte Supabase (UUID), ex. l'id d'un profil dans une URL. Renvoyé en minuscules.
+export function exigerUuid(valeur, nom) {
+    verifierNom(nom);
+    if (typeof valeur !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valeur)) {
+        throw refuser(nom, "doit être un identifiant de compte valide");
+    }
+    return valeur.toLowerCase();
+}
+
+// Longueurs du mot de passe : 10 au moins (décision d'Emma du 2026-12-03), 72 au plus
+// (au-delà, l'algorithme de hachage bcrypt utilisé par Supabase ignore la suite).
+export const MOT_DE_PASSE_MIN = 10;
+export const MOT_DE_PASSE_MAX = 72;
+
+// Mot de passe d'un NOUVEAU compte (création, changement). Pas de suppression des espaces : ils comptent.
+// À la connexion, on ne vérifie pas la longueur minimale (un ancien compte peut avoir un mot de passe plus court).
+export function exigerMotDePasse(valeur, nom = "motDePasse") {
+    verifierNom(nom);
+    if (typeof valeur !== "string" || valeur.length < MOT_DE_PASSE_MIN) {
+        throw refuser(nom, `doit contenir au moins ${MOT_DE_PASSE_MIN} caractères`);
+    }
+    if (valeur.length > MOT_DE_PASSE_MAX) {
+        throw refuser(nom, `ne doit pas dépasser ${MOT_DE_PASSE_MAX} caractères`);
+    }
+    return valeur;
+}
+
 // Valeur parmi une liste fermée (ex. type de ressource « salle » ou « materiel »).
 export function exigerChoix(valeur, nom, choix) {
     verifierNom(nom);
