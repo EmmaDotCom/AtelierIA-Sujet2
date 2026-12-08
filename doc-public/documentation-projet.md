@@ -65,6 +65,7 @@ Réserver des salles et du matériel par créneaux, avec trois rôles (étudiant
 - Tous les écrans de chaque rôle existent sur **données factices** (`app/utils/donnees-maquette.js`, « maintenant » figé au 9 décembre 2026, 9 h UTC). Aucune base ni API n'est appelée.
 - Connexion simulée : tout e-mail et mot de passe non vides ouvrent la session du profil choisi (cookie `maquette_role`). Les règles d'accès (`app/utils/acces.js`) ne font que guider le parcours : **la vraie protection viendra du serveur** (rôle lu dans `profils`).
 - Les règles affichées (chevauchement, durée, quota, TP, annulation à 24 h) sont testées en unitaire mais seront refaites côté serveur (T-02 à T-07).
+- Horaires de réservation : lundi au vendredi, 8 h - 19 h (`validerHoraires` dans `app/utils/creneaux.js`, constantes `HEURE_OUVERTURE` et `HEURE_FERMETURE`), vérifiés par `evaluerDemande` ; le serveur devra refaire ce contrôle.
 - Planning modifiable (`/reservations/nouvelle`) : date, début et fin du formulaire sont l'unique source, le bloc du planning en est une vue ; glisser ou tirer un bord écrit dans ces champs. Pas d'une heure, plage 8 h - 22 h, 7 jours ; pas de créneau à cheval sur minuit dans cet écran (la règle est dans `creneaux.js`).
 - Choix de la maquette : salles de TP visibles mais grisées pour un étudiant ; créneaux à l'heure entière ; planning des autres affiché « Occupé » sans nom ; « gestion de salle » de l'enseignant = consulter et réserver les salles de TP.
 
@@ -76,3 +77,7 @@ Les commandes détaillées (installation, configuration, lancement, tests, dépl
 
 ## Cas limites à couvrir (énoncé)
 Durée nulle ou négative, réservation à cheval sur minuit, changement d'heure, deux demandes simultanées sur le même créneau, utilisateur dont le rôle change. Chacun a son ticket dans `BACKLOG.md`.
+
+## Charte graphique « Notepro »
+
+Visuel de Pronote (bandeau d'en-tête, onglets, lignes fines, cartes légères) avec les couleurs de Pronote Campus relevées sur son logo : corail `#ff5657` (`--c-marque`, grandes surfaces seulement : le blanc dessus n'a que 3,1:1) et jaune `#ffcd05` (`--c-jaune`, bloc de la demande en cours). Les boutons et liens utilisent un corail plus foncé (`--c-accent`, `--c-accent-fonce`) pour un contraste AA. Les valeurs sont dans `app/assets/css/charte.css` et présentées sur `/charte-graphique`. Ce n'est pas une reproduction de l'interface officielle : seul le style général en est repris.

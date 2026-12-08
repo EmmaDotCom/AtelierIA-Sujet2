@@ -1,7 +1,7 @@
 <!-- Pied de page du site : mention du projet. -->
 <template>
     <footer class="pied">
-        <div class="conteneur">Réservations, rôles et règles métier : projet DEVE561 (Xavier et Emma)</div>
+        <div class="conteneur">Notepro : réservations, rôles et règles métier, projet DEVE561 (Xavier et Emma)</div>
     </footer>
 </template>
 

@@ -9,7 +9,7 @@ export default defineNuxtConfig({
     app: {
         head: {
             htmlAttrs: { lang: "fr" },
-            title: "Réservations",
+            title: "Notepro",
             link: [{ rel: "icon", href: "data:," }]
         }
     },

@@ -19,12 +19,14 @@ export default {
         });
         await t.step("la charte CSS est appliquée", async () => {
             const accent = await t.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--c-accent").trim());
-            t.expect(accent === "#2563eb", `variable --c-accent inattendue : « ${accent} »`);
+            t.expect(accent === "#d42f3a", `variable --c-accent inattendue : « ${accent} »`);
+            const marque = await t.page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--c-marque").trim());
+            t.expect(marque === "#ff5657", `couleur de marque (logo Campus) inattendue : « ${marque} »`);
             const fond = await t.page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-            t.expect(fond === "rgb(248, 250, 252)", `fond du body inattendu : ${fond}`);
+            t.expect(fond === "rgb(253, 246, 245)", `fond du body inattendu : ${fond}`);
         });
         await t.step("couleurs lues dans le CSS et affichées", async () => {
-            await t.page.locator("[data-testid=section-couleurs] small", { hasText: "#2563eb" }).waitFor({ timeout: 5000 });
+            await t.page.locator("[data-testid=section-couleurs] small", { hasText: "#ff5657" }).waitFor({ timeout: 5000 });
         });
         await t.step("boutons, champs et statuts", async () => {
             t.expect(await t.page.locator("[data-testid=section-boutons] button").count() === 5, "5 boutons attendus (3 variantes, désactivé, grand) ; le lien est un <a>");

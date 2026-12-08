@@ -50,5 +50,5 @@ function position(creneau) {
 .planning { display: grid; grid-auto-rows: 2.75rem; overflow-x: auto; }
 .planning__jour { padding: var(--esp-1); font-size: var(--t-s); font-weight: 600; text-align: center; }
 /* Chaque heure est une ligne qui traverse toute la grille : elle dessine les traits horizontaux sous les créneaux. */
-.planning__heure { grid-column: 1 / -1; padding-top: var(--esp-1); border-top: 1px solid var(--c-bordure); color: var(--c-texte-doux); font-size: var(--t-s); }
+.planning__heure { grid-column: 1 / -1; padding-top: var(--esp-1); border-top: 1px solid var(--c-ligne); color: var(--c-texte-doux); font-size: var(--t-s); }
 </style>

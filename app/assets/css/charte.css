@@ -1,16 +1,25 @@
-/* Charte graphique minimale : variables (couleurs, texte, espacements) et styles de base des éléments HTML.
+/* Charte graphique « Notepro » : visuel de Pronote (bandeau, onglets, lignes fines), couleurs de Pronote Campus (corail et jaune).
+   Charte minimale : variables (couleurs, texte, espacements) et styles de base des éléments HTML.
    Chargée sur toutes les pages (voir `css` dans nuxt.config.ts). Le style propre à chaque composant est dans son fichier
    app/components/*.vue ; cette feuille ne contient que ce qui est partagé. La page /charte-graphique montre le résultat. */
 
 :root {
     /* Couleurs : contrastes vérifiés au niveau AA (texte sur fond). */
-    --c-fond: #f8fafc;
+    --c-fond: #fdf6f5;
     --c-surface: #ffffff;
-    --c-texte: #0f172a;
-    --c-texte-doux: #475569;
-    --c-bordure: #cbd5e1;
-    --c-accent: #2563eb;
-    --c-accent-fonce: #1d4ed8;
+    --c-texte: #3b2420;
+    --c-texte-doux: #6b5551;
+    --c-bordure: #e6c9c6;
+    --c-ligne: #f6dedc; /* séparateurs fins des listes (lignes roses de Pronote) */
+    /* Couleurs de la marque, relevées sur le logo Pronote Campus : le corail sert aux grandes surfaces (bandeau),
+       le jaune aux accents. Le blanc sur #ff5657 ne fait que 3,1:1 : texte en gras de grande taille seulement. */
+    --c-marque: #ff5657;
+    --c-marque-pale: #ffe3e2;
+    --c-jaune: #ffcd05;
+    --c-jaune-pale: #fff3bf;
+    /* Accent des boutons et des liens : corail plus foncé pour garder un contraste AA avec le texte blanc (4,9:1). */
+    --c-accent: #d42f3a;
+    --c-accent-fonce: #b8202a;
     --c-accent-texte: #ffffff;
     --c-succes: #15803d;
     --c-attente: #b45309;
@@ -30,7 +39,7 @@
     --esp-4: 1.5rem;
     --esp-5: 2rem;
     --rayon: 0.5rem;
-    --ombre: 0 8px 24px rgb(15 23 42 / 20%); /* modales et volets */
+    --ombre: 0 8px 24px rgb(59 36 32 / 22%); /* modales et volets */
 
     /* Largeur maximale du contenu. */
     --largeur: 64rem;
@@ -41,9 +50,9 @@
 .statut--validee { --statut-fond: #dcfce7; --statut-texte: #14532d; --statut-bord: var(--c-succes); }
 .statut--demandee { --statut-fond: #fef3c7; --statut-texte: #78350f; --statut-bord: var(--c-attente); }
 .statut--refusee { --statut-fond: #fee2e2; --statut-texte: #7f1d1d; --statut-bord: var(--c-erreur); }
-/* Réservation en cours de saisie dans le planning modifiable (AppCreneauEditable) : couleur d'accent, distincte des statuts. */
-.statut--selection { --statut-fond: #dbeafe; --statut-texte: #1e3a8a; --statut-bord: var(--c-accent); }
-.statut--annulee { --statut-fond: #e2e8f0; --statut-texte: #334155; --statut-bord: var(--c-texte-doux); }
+/* Réservation en cours de saisie dans le planning modifiable (AppCreneauEditable) : jaune de la marque, distinct des statuts. */
+.statut--selection { --statut-fond: var(--c-jaune-pale); --statut-texte: #5c4400; --statut-bord: var(--c-jaune); }
+.statut--annulee { --statut-fond: #ece4e2; --statut-texte: #4a3a37; --statut-bord: var(--c-texte-doux); }
 
 *, *::before, *::after { box-sizing: border-box; }
 

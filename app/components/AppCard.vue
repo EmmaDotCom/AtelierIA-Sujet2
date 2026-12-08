@@ -14,8 +14,9 @@ defineProps({ titre: { type: String, default: "" } });
 .carte {
     margin-bottom: var(--esp-4);
     padding: var(--esp-4);
-    border: 1px solid var(--c-bordure);
+    border: 1px solid var(--c-ligne);
     border-radius: var(--rayon);
     background: var(--c-surface);
+    box-shadow: 0 1px 3px rgb(59 36 32 / 8%); /* carte posée sur le fond, comme les blocs de Pronote */
 }
 </style>

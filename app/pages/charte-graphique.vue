@@ -10,7 +10,7 @@ import { LUNDI_MAQUETTE } from "~/utils/donnees-maquette.js";
 useHead({ title: "Charte graphique" });
 
 // Variables de couleur et d'espacement présentées (nom CSS sans valeur : la valeur est lue dans le navigateur).
-const COULEURS = ["--c-fond", "--c-surface", "--c-texte", "--c-texte-doux", "--c-bordure", "--c-accent", "--c-accent-fonce", "--c-succes", "--c-attente", "--c-erreur"];
+const COULEURS = ["--c-fond", "--c-surface", "--c-texte", "--c-texte-doux", "--c-bordure", "--c-ligne", "--c-marque", "--c-marque-pale", "--c-jaune", "--c-jaune-pale", "--c-accent", "--c-accent-fonce", "--c-succes", "--c-attente", "--c-erreur"];
 const ESPACEMENTS = ["--esp-1", "--esp-2", "--esp-3", "--esp-4", "--esp-5"];
 const TAILLES = [["--t-xl", "Titre 1 (--t-xl)"], ["--t-l", "Titre 2 (--t-l)"], ["--t-m", "Texte courant (--t-m)"], ["--t-s", "Petit texte (--t-s)"]];
 const STATUTS = Object.keys(LIBELLES_STATUT);

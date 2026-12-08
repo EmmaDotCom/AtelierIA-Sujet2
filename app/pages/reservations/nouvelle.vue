@@ -2,19 +2,20 @@
      Les créneaux déjà pris sont en gris (« Occupé ») ; la demande est le bloc coloré (bleu, ou rouge si elle est en conflit ou invalide).
      On la modifie par le formulaire OU en la glissant / en tirant ses bords dans le planning : les deux restent synchronisés
      (date, début et fin sont l'unique source ; le bloc en est une vue). La demande est vérifiée en direct par evaluerDemande().
-     MAQUETTE : rien n'est enregistré. Les créneaux restent dans la journée (8 h - 22 h) ; la règle de minuit est dans creneaux.js. -->
+     MAQUETTE : rien n'est enregistré. Horaires : lundi au vendredi, 8 h - 19 h (règle validerHoraires) ; la règle de minuit est dans creneaux.js. -->
 <script setup>
 import { computed, ref } from "vue";
 import { useHead } from "#imports";
 import { useSession } from "~/composables/useSession.js";
 import { LUNDI_MAQUETTE, QUOTAS, RESSOURCES, contexteDemande, creneauxDeLaSemaine, quotaActuel } from "~/utils/donnees-maquette.js";
 import { evaluerDemande } from "~/utils/reservations.js";
+import { HEURE_FERMETURE, HEURE_OUVERTURE } from "~/utils/creneaux.js";
 import { ajouterJours, ecartJours, estDateValide, indexJour, lundiDe } from "~/utils/dates.js";
 
 useHead({ title: "Nouvelle réservation" });
-const HEURE_MIN = 8;
-const HEURE_MAX = 22;
-const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const HEURE_MIN = HEURE_OUVERTURE;
+const HEURE_MAX = HEURE_FERMETURE;
+const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven"];
 const heures = (de, a) => Array.from({ length: a - de + 1 }, (_, i) => ({ valeur: String(de + i), libelle: `${de + i} h` }));
 const HEURES_DEBUT = heures(HEURE_MIN, HEURE_MAX - 1);
 const HEURES_FIN = heures(HEURE_MIN + 1, HEURE_MAX);
@@ -53,7 +54,8 @@ const lundi = computed({
 
 // Le bloc du planning est une vue des champs du formulaire. Un début >= fin (saisie du formulaire) s'affiche sur 1 h, en rouge.
 const selection = computed({
-    get: () => (dateOk.value ? { jour: indexJour(date.value), debut: Number(debut.value), fin: Math.max(Number(fin.value), Number(debut.value) + 1) } : null),
+    // Un samedi ou un dimanche n'a pas de colonne : pas de bloc (le formulaire affiche l'erreur de horaires).
+    get: () => (dateOk.value && indexJour(date.value) < JOURS.length ? { jour: indexJour(date.value), debut: Number(debut.value), fin: Math.max(Number(fin.value), Number(debut.value) + 1) } : null),
     set: (s) => {
         date.value = ajouterJours(lundi.value, s.jour);
         debut.value = String(s.debut);
@@ -62,7 +64,7 @@ const selection = computed({
 });
 
 // Créneaux déjà pris sur la ressource choisie : tous en gris, sans nom.
-const occupes = computed(() => creneauxDeLaSemaine(lundi.value, { anonymes: true, utilisateurId: null, ressourceId: Number(ressourceId.value), nbJours: 7 }));
+const occupes = computed(() => creneauxDeLaSemaine(lundi.value, { anonymes: true, utilisateurId: null, ressourceId: Number(ressourceId.value), nbJours: JOURS.length }));
 const valide = computed(() => verdict.value.statut !== null);
 
 // Envoi : la case de confirmation est exigée, puis le bandeau dit si la demande est validée ou soumise au gestionnaire.

@@ -3,7 +3,7 @@
 // Une réservation : { id, ressourceId, utilisateurId, date: "AAAA-MM-JJ", debut, fin (heures entières), statut }.
 "use strict";
 
-import { chevauche, validerCreneau } from "./creneaux.js";
+import { chevauche, validerCreneau, validerHoraires } from "./creneaux.js";
 
 const STATUTS_ACTIFS = ["validee", "demandee"];
 
@@ -48,7 +48,8 @@ export function evaluerDemande(demande, contexte) {
     if (ressource.tp && contexte.role === "etudiant") {
         erreurs.ressource = `${ressource.nom} est réservée aux enseignants.`;
     }
-    const messageCreneau = validerCreneau(demande.debut, demande.fin);
+    // Créneau valide d'abord, puis horaires (lundi-vendredi, 8 h - 19 h) : validerHoraires suppose des dates correctes.
+    const messageCreneau = validerCreneau(demande.debut, demande.fin) || validerHoraires(demande.debut, demande.fin);
     if (messageCreneau) {
         erreurs.fin = messageCreneau;
     }

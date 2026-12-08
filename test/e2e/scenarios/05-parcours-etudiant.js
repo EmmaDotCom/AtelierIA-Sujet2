@@ -96,6 +96,14 @@ async function partie2(t) {
 
 // Partie 3 du parcours (découpée pour respecter la limite de 60 lignes par fonction).
 async function partie3(t) {
+    await t.step("horaires : samedi refusé, plage 8 h - 19 h, 5 colonnes", async () => {
+        await t.page.locator("[data-testid=champ-date]").fill("2026-12-12");
+        await t.page.getByText("Les réservations se font du lundi au vendredi.").waitFor({ timeout: 5000 });
+        t.expect(await t.page.locator("[data-testid=selection]").count() === 0, "pas de bloc un samedi");
+        t.expect(await t.page.locator("[data-testid=champ-fin] option").last().textContent() === "19 h", "la fin au plus tard à 19 h");
+        t.expect(await t.page.locator(".planning__jour").count() === 5, "5 jours affichés");
+        await t.page.locator("[data-testid=champ-date]").fill("2026-12-14");
+    });
     await t.step("envoi : confirmation obligatoire, puis demande validée", async () => {
         await t.page.locator("[data-testid=champ-date]").fill("2026-12-14");
         await t.page.locator("[data-testid=envoyer]").click();

@@ -37,6 +37,27 @@ export function validerCreneau(debut, fin) {
     return finMs < debutMs ? "La fin doit être après le début." : "";
 }
 
+// Horaires de réservation : du lundi au vendredi, de 8 h à 19 h (la fin peut tomber à 19 h pile, le début au plus tard à 18 h).
+export const HEURE_OUVERTURE = 8;
+export const HEURE_FERMETURE = 19;
+
+// Message d'erreur si le créneau sort des horaires (week-end, avant 8 h, après 19 h, ou sur deux jours), sinon « ».
+// À appeler après validerCreneau : les dates sont alors déjà connues pour valides.
+export function validerHoraires(debut, fin) {
+    const d = new Date(versMillisecondes(debut));
+    const f = new Date(versMillisecondes(fin));
+    const jourSemaine = d.getUTCDay(); // 0 = dimanche, 6 = samedi
+    if (jourSemaine === 0 || jourSemaine === 6) {
+        return "Les réservations se font du lundi au vendredi.";
+    }
+    const memeJour = debut.slice(0, 10) === fin.slice(0, 10);
+    const heureFin = f.getUTCHours() + f.getUTCMinutes() / 60;
+    if (!memeJour || d.getUTCHours() < HEURE_OUVERTURE || heureFin > HEURE_FERMETURE) {
+        return `Les réservations se font entre ${HEURE_OUVERTURE} h et ${HEURE_FERMETURE} h.`;
+    }
+    return "";
+}
+
 // Vrai si deux créneaux se recouvrent. Intervalle [début, fin[ : fin à 10 h et début à 10 h ne se chevauchent pas.
 export function chevauche(a, b) {
     return versMillisecondes(a.debut) < versMillisecondes(b.fin) && versMillisecondes(b.debut) < versMillisecondes(a.fin);

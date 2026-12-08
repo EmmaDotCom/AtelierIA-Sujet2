@@ -35,7 +35,8 @@ defineProps({
 <style scoped>
 .tableau { overflow-x: auto; margin-bottom: var(--esp-4); }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--c-bordure); text-align: left; vertical-align: middle; }
+th, td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--c-ligne); text-align: left; vertical-align: middle; }
+th { border-bottom: 2px solid var(--c-marque); } /* en-tête de colonne : trait corail, lignes fines roses dessous */
 th { font-size: var(--t-s); color: var(--c-texte-doux); }
 .tableau__legende { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* visible seulement pour les lecteurs d'écran */
 .tableau__vide { color: var(--c-texte-doux); text-align: center; }
