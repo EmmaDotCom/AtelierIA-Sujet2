@@ -1,0 +1,93 @@
+/* Charte graphique « Notepro » : visuel de Pronote (bandeau, onglets, lignes fines), couleurs de Pronote Campus (corail et jaune).
+   Charte minimale : variables (couleurs, texte, espacements) et styles de base des éléments HTML.
+   Chargée sur toutes les pages (voir `css` dans nuxt.config.ts). Le style propre à chaque composant est dans son fichier
+   app/components/*.vue ; cette feuille ne contient que ce qui est partagé. La page /charte-graphique montre le résultat. */
+
+:root {
+    /* Couleurs : contrastes vérifiés au niveau AA (texte sur fond). */
+    --c-fond: #fdf6f5;
+    --c-surface: #ffffff;
+    --c-texte: #3b2420;
+    --c-texte-doux: #6b5551;
+    --c-bordure: #e6c9c6;
+    --c-ligne: #f6dedc; /* séparateurs fins des listes (lignes roses de Pronote) */
+    /* Couleurs de la marque, relevées sur le logo Pronote Campus : le corail sert aux grandes surfaces (bandeau),
+       le jaune aux accents. Le blanc sur #ff5657 ne fait que 3,1:1 : texte en gras de grande taille seulement. */
+    --c-marque: #ff5657;
+    --c-marque-pale: #ffe3e2;
+    --c-jaune: #ffcd05;
+    --c-jaune-pale: #fff3bf;
+    /* Accent des boutons et des liens : corail plus foncé pour garder un contraste AA avec le texte blanc (4,9:1). */
+    --c-accent: #d42f3a;
+    --c-accent-fonce: #b8202a;
+    --c-accent-texte: #ffffff;
+    --c-succes: #15803d;
+    --c-attente: #b45309;
+    --c-erreur: #b91c1c;
+
+    /* Typographie : une police système, quatre tailles. */
+    --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --t-s: 0.875rem;
+    --t-m: 1rem;
+    --t-l: 1.25rem;
+    --t-xl: 1.75rem;
+
+    /* Espacements (échelle unique) et rayon de bordure unique. */
+    --esp-1: 0.25rem;
+    --esp-2: 0.5rem;
+    --esp-3: 1rem;
+    --esp-4: 1.5rem;
+    --esp-5: 2rem;
+    --rayon: 0.5rem;
+    --ombre: 0 8px 24px rgb(59 36 32 / 22%); /* modales et volets */
+
+    /* Largeur maximale du contenu. */
+    --largeur: 64rem;
+}
+
+/* Statuts de réservation : une classe fixe les 3 variables lues par les badges et les créneaux du planning,
+   pour ne définir les couleurs de statut qu'à un seul endroit. */
+.statut--validee { --statut-fond: #dcfce7; --statut-texte: #14532d; --statut-bord: var(--c-succes); }
+.statut--demandee { --statut-fond: #fef3c7; --statut-texte: #78350f; --statut-bord: var(--c-attente); }
+.statut--refusee { --statut-fond: #fee2e2; --statut-texte: #7f1d1d; --statut-bord: var(--c-erreur); }
+/* Réservation en cours de saisie dans le planning modifiable (AppCreneauEditable) : jaune de la marque, distinct des statuts. */
+.statut--selection { --statut-fond: var(--c-jaune-pale); --statut-texte: #5c4400; --statut-bord: var(--c-jaune); }
+.statut--annulee { --statut-fond: #ece4e2; --statut-texte: #4a3a37; --statut-bord: var(--c-texte-doux); }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--c-fond);
+    color: var(--c-texte);
+    font-family: var(--police);
+    font-size: var(--t-m);
+    line-height: 1.5;
+}
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 var(--esp-3); }
+h1 { font-size: var(--t-xl); }
+h2 { font-size: var(--t-l); }
+h3 { font-size: var(--t-m); }
+p { margin: 0 0 var(--esp-3); }
+a { color: var(--c-accent-fonce); }
+
+/* Focus clavier visible partout (accessibilité) : le même anneau pour tous les éléments interactifs. */
+:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+
+/* Conteneur centré, réutilisé par le header, le contenu et le footer. */
+.conteneur { width: 100%; max-width: var(--largeur); margin-inline: auto; padding-inline: var(--esp-3); }
+
+/* Champs de saisie (input, select, textarea) : style commun, les composants AppInput et AppSelect n'ont donc pas de CSS propre. */
+input:not([type="checkbox"]), select, textarea {
+    width: 100%;
+    padding: var(--esp-2) var(--esp-3);
+    border: 1px solid var(--c-bordure);
+    border-radius: var(--rayon);
+    background: var(--c-surface);
+    color: inherit;
+    font: inherit;
+}
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--c-erreur); }
+input:disabled, select:disabled { background: var(--c-fond); color: var(--c-texte-doux); cursor: not-allowed; }
+input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--c-accent); }
