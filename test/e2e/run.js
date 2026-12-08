@@ -57,7 +57,7 @@ function makeTools(scenario, session, result) {
         },
         async shot(name, description) {
             const file = `${scenario.id}/${name.replace(/[^a-z0-9_-]/gi, "_")}.png`;
-            await session.page.screenshot({ path: path.join(OUT, file) });
+            await session.page.screenshot({ path: path.join(OUT, file), fullPage: true }); // page entière : les longues pages (charte graphique) sont vues en entier
             result.screenshots.push({ file, name, description: description || "" });
         }
     };

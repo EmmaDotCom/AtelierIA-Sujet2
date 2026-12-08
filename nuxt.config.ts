@@ -3,11 +3,13 @@
 export default defineNuxtConfig({
     compatibilityDate: "2026-12-01",
     devtools: { enabled: false },
+    // Charte graphique : variables et styles de base, chargés sur toutes les pages.
+    css: ["~/assets/css/charte.css"],
     // Titre et langue de toutes les pages.
     app: {
         head: {
             htmlAttrs: { lang: "fr" },
-            title: "Réservations",
+            title: "Notepro",
             link: [{ rel: "icon", href: "data:," }]
         }
     },
