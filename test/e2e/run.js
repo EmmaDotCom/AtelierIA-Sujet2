@@ -75,7 +75,10 @@ async function runScenario(run, scenario) {
         result.steps.push({ name: "scénario", status: "echec", ms: 0, error: String(error?.stack || error).slice(0, 800) });
     }
     if (session) {
-        result.errors = session.errors;
+        // Un scénario peut déclarer des erreurs console ATTENDUES (ex. Chrome écrit « Failed to load resource : 401 »
+        // quand l'API refuse volontairement une requête). Seules celles-là sont ignorées ; toute autre fait échouer.
+        const attendues = Array.isArray(scenario.erreursConsoleAttendues) ? scenario.erreursConsoleAttendues : [];
+        result.errors = session.errors.filter((e) => !attendues.some((motif) => motif.test(e.text)));
         await session.close();
     }
     result.ms = Date.now() - started;

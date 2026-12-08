@@ -13,6 +13,7 @@
         "postinstall": "nuxt prepare",
         "lint": "eslint .",
         "test": "node --test \"test/unit/**/*.test.js\"",
+        "test:db": "node --env-file-if-exists=.env --test --test-concurrency=1 \"test/db/**/*.test.js\"",
         "test:e2e": "node test/e2e/run.js"
     },
     "devDependencies": {
