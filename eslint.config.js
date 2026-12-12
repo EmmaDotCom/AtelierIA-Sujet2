@@ -13,7 +13,7 @@ export default [
             globals: {
                 ...globals.node, ...globals.browser,
                 // Fonctions auto-importées par Nuxt dans server/ (disponibles sans import).
-                defineEventHandler: "readonly", setResponseStatus: "readonly", createError: "readonly", getQuery: "readonly", readBody: "readonly"
+                defineEventHandler: "readonly", setResponseStatus: "readonly", createError: "readonly", getQuery: "readonly", readBody: "readonly", getRequestHeader: "readonly", getCookie: "readonly", setCookie: "readonly", deleteCookie: "readonly", getRequestIP: "readonly", getRouterParam: "readonly"
             }
         },
         rules: {
@@ -27,5 +27,10 @@ export default [
         // Nuxt impose les noms de fichiers de routage (index.vue, [id].vue) : la règle « nom en plusieurs mots » ne s'applique pas aux pages.
         files: ["app/pages/**/*.vue", "app/app.vue"],
         rules: { "vue/multi-word-component-names": "off" }
+    },
+    {
+        // $fetch : fonction globale de Nuxt (requêtes vers notre API), disponible sans import dans app/.
+        files: ["app/**/*.vue", "app/**/*.js"],
+        languageOptions: { globals: { $fetch: "readonly" } }
     }
 ];
