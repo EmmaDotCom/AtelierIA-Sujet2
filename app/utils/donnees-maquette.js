@@ -10,7 +10,7 @@ import { libelleJour, indexJour, ajouterJours } from "./dates.js";
 // Instant de référence de la maquette : mercredi 9 décembre 2026, 09 h (UTC).
 export const MAINTENANT = "2026-12-09T09:00";
 export const LUNDI_MAQUETTE = "2026-12-07"; // semaine affichée par défaut dans les plannings
-export const QUOTAS = { etudiant: 2, enseignant: 5, gestionnaire: 100 };
+export const QUOTAS = { etudiant: 2, enseignant: 5, gestionnaire: 100, admin: 100 };
 const STATUTS_ACTIFS = ["validee", "demandee"];
 
 export const RESSOURCES = [
@@ -31,8 +31,9 @@ export const UTILISATEURS = [
     { id: 5, nom: "Nadia Haddad", email: "nadia.haddad@exemple.fr", role: "enseignant" }
 ];
 
-// Utilisateur « connecté » pour chaque rôle de la session de maquette.
-export const UTILISATEUR_PAR_ROLE = { etudiant: UTILISATEURS[0], enseignant: UTILISATEURS[2], gestionnaire: UTILISATEURS[3] };
+// Personnage factice associé à chaque rôle : il fait le lien entre la personne réellement connectée (API) et les réservations
+// FACTICES de ce fichier, qui n'existent pas encore côté serveur (étape 3 du TODO d'Emma). L'admin reprend le personnage du gestionnaire.
+export const UTILISATEUR_PAR_ROLE = { etudiant: UTILISATEURS[0], enseignant: UTILISATEURS[2], gestionnaire: UTILISATEURS[3], admin: UTILISATEURS[3] };
 
 // Réservations : date « AAAA-MM-JJ », début et fin en heures entières. Aucune ne chevauche une autre de la même ressource.
 export const RESERVATIONS = [

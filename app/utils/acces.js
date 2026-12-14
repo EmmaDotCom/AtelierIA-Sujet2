@@ -1,7 +1,7 @@
 // Règles d'accès aux pages, sans dépendance à Nuxt (donc testables seules) : utilisées par le middleware app/middleware/acces.global.js.
-// ATTENTION : tant que l'authentification Supabase n'existe pas (ticket T-06), le rôle vient d'un cookie de MAQUETTE
-// (app/composables/useSession.js). Ces règles ne protègent donc rien : elles montrent seulement le parcours de chaque rôle.
-// La vraie protection sera faite côté serveur (rôle lu dans la table profils, jamais envoyé par le navigateur).
+// Le rôle vient de GET /api/profil (app/composables/useSession.js), lu côté serveur dans la table profils.
+// Ces règles ne sont qu'un confort (ne pas afficher une page inutile) : la vraie protection est celle de l'API,
+// qui refuse (401, 403) toute requête sans session ou sans la permission, quoi que dise le navigateur.
 "use strict";
 
 import { estRole } from "./roles.js";
@@ -12,8 +12,11 @@ export const PAGE_REFUS = "/acces-refuse";
 const PAGES_LIBRES = ["/charte-graphique"]; // accessibles sans connexion (outil de développement)
 
 // Préfixes réservés à certains rôles : tout le reste est ouvert à tout utilisateur connecté.
+// Ordre important : la première règle qui correspond s'applique, donc la plus précise (/gestion/roles) passe avant /gestion.
+// /gestion/roles : permission gerer_roles (admin seul) ; /gestion : gestionnaire et admin (valider, ressources, historique, comptes).
 const REGLES = [
-    { prefixe: "/gestion", roles: ["gestionnaire"] },
+    { prefixe: "/gestion/roles", roles: ["admin"] },
+    { prefixe: "/gestion", roles: ["gestionnaire", "admin"] },
     { prefixe: "/enseignant", roles: ["enseignant"] },
     { prefixe: "/reservations", roles: ["etudiant", "enseignant"] }
 ];
@@ -48,7 +51,7 @@ function redirectionVisiteur(propre) {
 }
 
 // Retourne le chemin vers lequel rediriger, ou null si la page demandée est autorisée.
-// `role` : rôle de la session de maquette (null si personne n'est connecté).
+// `role` : rôle de la personne connectée (null si personne n'est connectée).
 export function redirection(chemin, role = null) {
     const propre = normaliser(chemin);
     if (role !== null && !estRole(role)) {

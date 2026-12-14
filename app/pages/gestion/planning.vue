@@ -1,50 +1,72 @@
-<!-- Gestionnaire : administration de l'emploi du temps. Toutes les ressources, noms visibles, filtres, volet de détail au clic sur
-     un créneau avec valider / refuser / annuler. MAQUETTE : les actions changent l'écran seulement (états gardés dans `etats`). -->
+<!-- Gestionnaire : administration de l'emploi du temps. Toutes les réservations (GET /api/reservations), noms visibles, filtres, volet de
+     détail au clic sur un créneau avec valider / refuser / annuler (POST /api/reservations/:id/:action). Le serveur décide : son refus
+     (droit manquant, annulation tardive, transition interdite) est affiché dans la page. -->
 <script setup>
 import { computed, ref } from "vue";
 import { useHead } from "#imports";
-import { LUNDI_MAQUETTE, RESSOURCES, RESERVATIONS, creneauxDeLaSemaine, decrire } from "~/utils/donnees-maquette.js";
+import { useCharge } from "~/composables/useCharge.js";
+import { agirSurReservation, chargerReservations, chargerRessources } from "~/utils/appels.js";
+import { messageErreur } from "~/utils/api.js";
+import { versCreneau } from "~/utils/adaptateurs.js";
+import { ajouterJours, lundiDe } from "~/utils/dates.js";
 import { LIBELLES_STATUT } from "~/utils/statuts.js";
 
 useHead({ title: "Emploi du temps" });
-const lundi = ref(LUNDI_MAQUETTE);
+const lundi = ref(null); // semaine courante, fixée au chargement (horloge du navigateur)
 const ressource = ref("toutes");
 const statut = ref("tous");
 const avecRefusees = ref(false);
-const etats = ref({}); // id de réservation -> statut modifié par une action du gestionnaire
 const choisi = ref(null);
 const volet = ref(false);
+const reservations = ref([]);
+const ressources = ref([]);
+const erreurAction = ref("");
+const { erreur, recharger } = useCharge(async () => {
+    lundi.value ??= lundiDe(new Date().toISOString().slice(0, 10));
+    [reservations.value, ressources.value] = await Promise.all([chargerReservations(), chargerRessources()]);
+}, "Impossible de charger l'emploi du temps.");
 
-const OPTIONS_RESSOURCES = [{ valeur: "toutes", libelle: "Toutes les ressources" }, ...RESSOURCES.map((r) => ({ valeur: String(r.id), libelle: r.nom }))];
+const OPTIONS_RESSOURCES = computed(() => [{ valeur: "toutes", libelle: "Toutes les ressources" }, ...ressources.value.map((r) => ({ valeur: String(r.id), libelle: r.nom }))]);
 const OPTIONS_STATUTS = [{ valeur: "tous", libelle: "Tous les statuts" }, ...Object.entries(LIBELLES_STATUT).map(([valeur, libelle]) => ({ valeur, libelle }))];
 
-// Créneaux de la semaine avec les statuts modifiés, puis filtrés (les refusés et annulés sont cachés tant que la case n'est pas cochée).
-const creneaux = computed(() => creneauxDeLaSemaine(lundi.value, { avecDemandeur: true })
-    .map((c) => ({ ...c, statut: etats.value[c.id] ?? c.statut }))
-    .filter((c) => (ressource.value === "toutes" || String(c.ressourceId) === ressource.value)
-        && (statut.value === "tous" || c.statut === statut.value)
-        && (avecRefusees.value || !["refusee", "annulee"].includes(c.statut))));
-const detail = computed(() => {
-    const brute = RESERVATIONS.find((r) => r.id === choisi.value);
-    return brute ? { ...decrire(brute), statut: etats.value[brute.id] ?? brute.statut } : null;
+// Créneaux de la semaine (lundi à vendredi), puis filtrés : les refusés et annulés sont cachés tant que la case n'est pas cochée.
+const creneaux = computed(() => {
+    const dernier = lundi.value ? ajouterJours(lundi.value, 4) : "";
+    return reservations.value
+        .filter((r) => lundi.value && r.date >= lundi.value && r.date <= dernier)
+        .filter((r) => (ressource.value === "toutes" || String(r.ressourceId) === ressource.value)
+            && (statut.value === "tous" || r.statut === statut.value)
+            && (avecRefusees.value || !["refusee", "annulee"].includes(r.statut)))
+        .map((r) => versCreneau(r, `${r.ressource} - ${r.demandeur}`));
 });
+const detail = computed(() => reservations.value.find((r) => r.id === choisi.value) ?? null);
 
 function ouvrir(id) {
     choisi.value = id;
+    erreurAction.value = "";
     volet.value = true;
 }
 
-// Applique un nouveau statut à la réservation ouverte et referme le volet.
-function changer(nouveauStatut) {
-    etats.value = { ...etats.value, [choisi.value]: nouveauStatut };
-    volet.value = false;
+// Applique l'action à la réservation ouverte : le serveur répond, puis la liste est relue et le volet se referme.
+async function changer(action) {
+    try {
+        await agirSurReservation(choisi.value, action);
+        erreurAction.value = "";
+        volet.value = false;
+        await recharger();
+    } catch (e) {
+        erreurAction.value = messageErreur(e, "L'action a échoué. Réessayez.");
+        volet.value = false;
+    }
 }
 </script>
 
 <template>
     <div>
         <h1 data-testid="titre">Emploi du temps (administration)</h1>
-        <AppSemaine v-model="lundi" />
+        <AppAlerte v-if="erreur" type="erreur" data-testid="erreur-chargement">{{ erreur }}</AppAlerte>
+        <AppAlerte v-if="erreurAction" type="erreur" data-testid="erreur-action">{{ erreurAction }}</AppAlerte>
+        <AppSemaine v-if="lundi" v-model="lundi" />
         <div class="filtres">
             <AppSelect v-model="ressource" label="Ressource" :options="OPTIONS_RESSOURCES" data-testid="filtre-ressource" />
             <AppSelect v-model="statut" label="Statut" :options="OPTIONS_STATUTS" />
@@ -56,9 +78,9 @@ function changer(nouveauStatut) {
                 <p><AppBadge :statut="detail.statut" /></p>
                 <p>{{ detail.ressource }}<br>{{ detail.jour }}, {{ detail.horaire }}<br>{{ detail.demandeur }}</p>
                 <div class="actions">
-                    <AppButton v-if="detail.statut === 'demandee'" data-testid="detail-valider" @click="changer('validee')">Valider</AppButton>
-                    <AppButton v-if="detail.statut === 'demandee'" variante="danger" @click="changer('refusee')">Refuser</AppButton>
-                    <AppButton v-if="['validee', 'demandee'].includes(detail.statut)" variante="secondaire" @click="changer('annulee')">Annuler la réservation</AppButton>
+                    <AppButton v-if="detail.statut === 'demandee'" data-testid="detail-valider" @click="changer('valider')">Valider</AppButton>
+                    <AppButton v-if="detail.statut === 'demandee'" variante="danger" data-testid="detail-refuser" @click="changer('refuser')">Refuser</AppButton>
+                    <AppButton v-if="['validee', 'demandee'].includes(detail.statut)" variante="secondaire" data-testid="detail-annuler" @click="changer('annuler')">Annuler la réservation</AppButton>
                 </div>
             </div>
         </AppModal>

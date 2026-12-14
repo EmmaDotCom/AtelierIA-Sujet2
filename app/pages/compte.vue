@@ -1,15 +1,15 @@
-<!-- Paramètres du compte : profil, mot de passe, préférences, déconnexion. Le rôle est affiché en lecture seule : il se change
-     uniquement dans /gestion/roles. MAQUETTE : l'enregistrement affiche un bandeau, rien n'est sauvegardé. -->
+<!-- Paramètres du compte : profil réel (nom, rôle, quota, permissions), préférences et déconnexion. Le rôle est affiché en lecture seule :
+     il se change uniquement par un administrateur (/gestion/roles). Le nom, le rôle, le quota et les permissions viennent de l'API (GET /api/profil).
+     Pas encore côté serveur (affichage seulement, rien n'est sauvegardé) : changement du mot de passe et préférences. -->
 <script setup>
 import { ref } from "vue";
 import { navigateTo, useHead } from "#imports";
 import { useSession } from "~/composables/useSession.js";
 import { LIBELLES_ROLE } from "~/utils/roles.js";
+import { messageErreur } from "~/utils/api.js";
 
 useHead({ title: "Mon compte" });
-const { role, utilisateur, fermer } = useSession();
-const nom = ref(utilisateur.value.nom);
-const email = ref(utilisateur.value.email);
+const { role, profil, fermer } = useSession();
 const actuel = ref("");
 const nouveau = ref("");
 const confirmation = ref("");
@@ -17,41 +17,42 @@ const rappel = ref(true);
 const refusees = ref(true);
 const message = ref("");
 const erreurMotDePasse = ref("");
-
-function enregistrerProfil() {
-    message.value = "Profil enregistré (maquette : rien n'est sauvegardé).";
-}
+const erreurSession = ref("");
 
 // Le nouveau mot de passe doit être renseigné, assez long et identique à sa confirmation.
+// Le serveur n'a pas encore de route de changement de mot de passe : seul le contrôle est réel.
 function changerMotDePasse() {
     erreurMotDePasse.value = "";
-    if (nouveau.value.length < 8) {
-        erreurMotDePasse.value = "Le nouveau mot de passe doit contenir au moins 8 caractères.";
+    if (nouveau.value.length < 10) {
+        erreurMotDePasse.value = "Le nouveau mot de passe doit contenir au moins 10 caractères.";
     } else if (nouveau.value !== confirmation.value) {
         erreurMotDePasse.value = "La confirmation ne correspond pas.";
     } else {
-        message.value = "Mot de passe changé (maquette).";
+        message.value = "Le changement de mot de passe n'est pas encore disponible côté serveur (rien n'a été modifié).";
     }
 }
 
-// Ferme la session de maquette et revient au choix du profil.
+// Ferme la session (l'API révoque les jetons) et revient au choix du profil.
 async function deconnecter() {
-    fermer();
-    await navigateTo("/connexion");
+    erreurSession.value = "";
+    try {
+        await fermer();
+        await navigateTo("/connexion");
+    } catch (erreur) {
+        erreurSession.value = messageErreur(erreur, "Déconnexion impossible, réessayez.");
+    }
 }
 </script>
 
 <template>
-    <div class="compte">
+    <div v-if="profil" class="compte">
         <h1 data-testid="titre">Mon compte</h1>
-        <AppAlerte v-if="message" type="succes" data-testid="message">{{ message }}</AppAlerte>
+        <AppAlerte v-if="message" type="avertissement" data-testid="message">{{ message }}</AppAlerte>
         <AppCard titre="Profil">
-            <form novalidate @submit.prevent="enregistrerProfil">
-                <AppInput v-model="nom" label="Nom" />
-                <AppInput v-model="email" label="Adresse e-mail" type="email" />
-                <p>Rôle : <strong data-testid="role">{{ LIBELLES_ROLE[role] }}</strong> (modifiable uniquement par un gestionnaire)</p>
-                <AppButton type="submit">Enregistrer</AppButton>
-            </form>
+            <p>Nom : <strong data-testid="nom">{{ profil.nom }}</strong></p>
+            <p>Rôle : <strong data-testid="role">{{ LIBELLES_ROLE[role] }}</strong> (modifiable uniquement par un administrateur)</p>
+            <p data-testid="quota">Réservations actives : {{ profil.quota.utilise }} / {{ profil.quota.max }} (reste {{ profil.quota.restant }})</p>
+            <p data-testid="permissions">Permissions : {{ profil.permissions.join(", ") }}</p>
         </AppCard>
         <AppCard titre="Mot de passe">
             <form novalidate @submit.prevent="changerMotDePasse">
@@ -66,6 +67,7 @@ async function deconnecter() {
             <AppCheckbox v-model="refusees">Afficher les créneaux refusés</AppCheckbox>
         </AppCard>
         <AppCard titre="Session">
+            <AppAlerte v-if="erreurSession" type="erreur" data-testid="erreur-session">{{ erreurSession }}</AppAlerte>
             <AppButton variante="danger" data-testid="deconnexion" @click="deconnecter">Se déconnecter</AppButton>
         </AppCard>
     </div>

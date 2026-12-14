@@ -37,11 +37,11 @@ export function validerCreneau(debut, fin) {
     return finMs < debutMs ? "La fin doit être après le début." : "";
 }
 
-// Horaires de réservation : du lundi au vendredi, de 8 h à 19 h (la fin peut tomber à 19 h pile, le début au plus tard à 18 h).
+// Horaires de réservation : du lundi au vendredi, de 8 h à 18 h, heure de Paris, comme le serveur (la fin peut tomber à 18 h pile, le début au plus tard à 17 h).
 export const HEURE_OUVERTURE = 8;
-export const HEURE_FERMETURE = 19;
+export const HEURE_FERMETURE = 18;
 
-// Message d'erreur si le créneau sort des horaires (week-end, avant 8 h, après 19 h, ou sur deux jours), sinon « ».
+// Message d'erreur si le créneau sort des horaires (week-end, avant 8 h, après 18 h, ou sur deux jours), sinon « ».
 // À appeler après validerCreneau : les dates sont alors déjà connues pour valides.
 export function validerHoraires(debut, fin) {
     const d = new Date(versMillisecondes(debut));
