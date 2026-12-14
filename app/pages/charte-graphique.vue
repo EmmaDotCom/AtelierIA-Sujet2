@@ -15,7 +15,7 @@ const ESPACEMENTS = ["--esp-1", "--esp-2", "--esp-3", "--esp-4", "--esp-5"];
 const TAILLES = [["--t-xl", "Titre 1 (--t-xl)"], ["--t-l", "Titre 2 (--t-l)"], ["--t-m", "Texte courant (--t-m)"], ["--t-s", "Petit texte (--t-s)"]];
 const STATUTS = Object.keys(LIBELLES_STATUT);
 const VARIANTES = ["primaire", "secondaire", "danger"];
-const ROLES = [{ valeur: "etudiant", libelle: "Étudiant" }, { valeur: "enseignant", libelle: "Enseignant" }, { valeur: "gestionnaire", libelle: "Gestionnaire" }];
+const ROLES = [{ valeur: "etudiant", libelle: "Étudiant" }, { valeur: "enseignant", libelle: "Enseignant" }, { valeur: "gestionnaire", libelle: "Gestionnaire" }, { valeur: "admin", libelle: "Administrateur" }];
 const CRENEAUX = [
     { id: 1, jour: 0, debut: 8, fin: 10, titre: "Salle A", statut: "validee" },
     { id: 2, jour: 0, debut: 10, fin: 12, titre: "Salle A", statut: "demandee" }, // commence quand le précédent finit : autorisé
@@ -91,6 +91,10 @@ const creneauxOccupes = [{ id: 1, jour: 2, debut: 14, fin: 16, titre: "Occupé",
 
         <AppCard titre="Choix du profil (AppChoixRole)" data-testid="section-choix-role">
             <AppChoixRole :gauche="['enseignant', 'gestionnaire']" droite="etudiant" />
+        </AppCard>
+
+        <AppCard titre="Création de compte (AppFormCompte)" data-testid="section-formulaire-compte">
+            <AppFormCompte :roles="['etudiant', 'enseignant']" />
         </AppCard>
 
         <AppCard titre="Formulaire (AppInput, AppSelect, AppCheckbox)" data-testid="section-formulaire">

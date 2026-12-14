@@ -4,6 +4,7 @@ import { ouvrirEnTantQue, ouvrir } from "../aides.js";
 const attendre = (t, testid) => t.page.locator(`[data-testid=${testid}]`).waitFor({ timeout: 15000 });
 
 export default {
+    mode: "simulee", // s'appuie sur les données fixes de l'API simulée (ids 124, 129...), absentes d'une vraie base
     title: "Parcours enseignant",
     async run(t) {
         await t.step("tableau de bord : quota sur 5, menu avec Salles de TP", async () => {

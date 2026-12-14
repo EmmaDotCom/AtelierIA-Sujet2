@@ -53,3 +53,16 @@ test("versErreurHttp : erreur inattendue -> journalisée côté serveur, 500 san
     assert.ok(!http.message.includes("xyz"));
     assert.equal(journal.length, 1, "l'erreur n'est pas avalée (règle NASA n°7)");
 });
+
+test("traduireErreurBase : codes des règles de réservation RQ001 à RQ005 (quota, TP, inactive, tardive, transition)", () => {
+    const attendus = {
+        RQ001: [409, "QUOTA_ATTEINT"], RQ002: [403, "SALLE_TP_INTERDITE"], RQ003: [409, "RESSOURCE_INACTIVE"],
+        RQ004: [409, "ANNULATION_TARDIVE"], RQ005: [409, "TRANSITION_INTERDITE"]
+    };
+    for (const [code, [statut, codeApi]] of Object.entries(attendus)) {
+        const erreur = traduireErreurBase({ code, message: "message SQL brut" });
+        assert.equal(erreur.statut, statut, code);
+        assert.equal(erreur.code, codeApi, code);
+        assert.ok(!erreur.message.includes("SQL"), "le message brut de la base ne doit pas ressortir");
+    }
+});

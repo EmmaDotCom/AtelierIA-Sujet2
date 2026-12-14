@@ -1,7 +1,7 @@
 // Accès aux données des profils, rôles et comptes (tickets T-14, T-15, T-22).
 // Seule couche qui parle à Supabase pour ces données, avec la clé secrète (serveur uniquement).
 // Toute erreur Supabase est traduite en ErreurApi (message français, jamais le message brut de la base).
-// Testé de bout en bout par test/e2e/scenarios/04-connexion.js (sur le projet Supabase de test).
+// Testé de bout en bout par test/e2e/scenarios/08-api-connexion.js (sur le projet Supabase de test).
 import { createAdminClient } from "../supabase.js";
 import { ErreurApi, traduireErreurBase } from "../erreurs.js";
 
@@ -34,14 +34,15 @@ export async function permissionsDuRole(codeRole) {
     return lignes.map((l) => l.permission);
 }
 
-// Nombre de réservations actives (demandées ou validées) d'une personne : base du quota.
+// Nombre de réservations actives (demandées ou validées) d'une personne PAS ENCORE terminées : base du quota.
+// Même définition que creer_reservation (SQL) : une réservation passée ne compte plus.
 export async function compterReservationsActives(id) {
     if (typeof id !== "string" || id === "") {
         throw new TypeError("id de profil obligatoire");
     }
     const { count, error } = await createAdminClient().from("reservations")
         .select("id", { count: "exact", head: true })
-        .eq("utilisateur_id", id).in("statut", ["demandee", "validee"]);
+        .eq("utilisateur_id", id).in("statut", ["demandee", "validee"]).gt("fin", new Date().toISOString());
     if (error) {
         throw traduireErreurBase(error);
     }

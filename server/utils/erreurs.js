@@ -45,6 +45,12 @@ const ERREURS_BASE = {
     "22023": [400, "VALIDATION", "Un paramètre est manquant ou invalide."],
     // Fonction SQL qui ne trouve pas l'élément demandé (ex. changer_role sur un profil inexistant).
     "P0002": [404, "INTROUVABLE", "Élément introuvable."],
+    // Codes propres aux fonctions creer_reservation et changer_statut_reservation (supabase/schema.sql).
+    "RQ001": [409, "QUOTA_ATTEINT", "Quota de réservations atteint : annulez une réservation pour en demander une autre."],
+    "RQ002": [403, "SALLE_TP_INTERDITE", "Cette salle de TP est réservée aux enseignants."],
+    "RQ003": [409, "RESSOURCE_INACTIVE", "Cette ressource n'est plus disponible."],
+    "RQ004": [409, "ANNULATION_TARDIVE", "Annulation impossible moins de 24 h avant le début."],
+    "RQ005": [409, "TRANSITION_INTERDITE", "Cette réservation ne peut pas passer à cet état."],
     // PostgREST : .single() n'a trouvé aucune ligne.
     "PGRST116": [404, "INTROUVABLE", "Élément introuvable."]
 };

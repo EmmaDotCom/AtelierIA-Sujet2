@@ -1,13 +1,18 @@
 <!-- Nouvelle réservation : formulaire à gauche (1/3), planning de la ressource à droite (2/3).
-     Les créneaux déjà pris sont en gris (« Occupé ») ; la demande est le bloc coloré (bleu, ou rouge si elle est en conflit ou invalide).
-     On la modifie par le formulaire OU en la glissant / en tirant ses bords dans le planning : les deux restent synchronisés
-     (date, début et fin sont l'unique source ; le bloc en est une vue). La demande est vérifiée en direct par evaluerDemande().
-     MAQUETTE : rien n'est enregistré. Horaires : lundi au vendredi, 8 h - 19 h (règle validerHoraires) ; la règle de minuit est dans creneaux.js. -->
+     Les créneaux déjà pris (GET /api/ressources/:id/occupation) sont en gris (« Occupé ») ; la demande est le bloc coloré (bleu, ou rouge
+     si elle est en conflit ou invalide). On la modifie par le formulaire OU en la glissant / en tirant ses bords dans le planning : les deux
+     restent synchronisés (date, début et fin sont l'unique source ; le bloc en est une vue). La demande est vérifiée en direct par
+     evaluerDemande() pour guider la saisie ; l'envoi (POST /api/reservations) est la vraie décision : le serveur refait tous les contrôles
+     et son message (quota, salle de TP, chevauchement, horaires) est affiché tel quel.
+     Horaires : lundi au vendredi, 8 h - 18 h, heure de Paris (règle validerHoraires, identique au serveur). -->
 <script setup>
-import { computed, ref } from "vue";
-import { useHead } from "#imports";
+import { computed, ref, watch } from "vue";
+import { useHead, useRoute } from "#imports";
 import { useSession } from "~/composables/useSession.js";
-import { LUNDI_MAQUETTE, QUOTAS, RESSOURCES, contexteDemande, creneauxDeLaSemaine, quotaActuel } from "~/utils/donnees-maquette.js";
+import { useCharge } from "~/composables/useCharge.js";
+import { chargerOccupation, chargerReservations, chargerRessources, envoyerDemande } from "~/utils/appels.js";
+import { messageErreur } from "~/utils/api.js";
+import { parisVersIso, texteParis } from "~/utils/adaptateurs.js";
 import { evaluerDemande } from "~/utils/reservations.js";
 import { HEURE_FERMETURE, HEURE_OUVERTURE } from "~/utils/creneaux.js";
 import { ajouterJours, ecartJours, estDateValide, indexJour, lundiDe } from "~/utils/dates.js";
@@ -20,36 +25,85 @@ const heures = (de, a) => Array.from({ length: a - de + 1 }, (_, i) => ({ valeur
 const HEURES_DEBUT = heures(HEURE_MIN, HEURE_MAX - 1);
 const HEURES_FIN = heures(HEURE_MIN + 1, HEURE_MAX);
 
-const { role, utilisateur } = useSession();
-const ressourceId = ref("1");
-const date = ref("2026-12-10");
+const route = useRoute();
+const { role, utilisateur, profil, charger: chargerSession } = useSession();
+const ressources = ref([]);
+const miennes = ref([]);
+const occupes = ref([]);
+const ressourceId = ref("");
+const date = ref("");
 const debut = ref("10");
 const fin = ref("12");
-const motif = ref("");
 const confirme = ref(false);
 const tentative = ref(false);
 const resultat = ref("");
+const erreurServeur = ref("");
+const envoiEnCours = ref(false);
 
-// Ressources proposées : actives, et sans salle de TP pour un étudiant (elles lui sont refusées de toute façon).
-const options = computed(() => RESSOURCES.filter((r) => r.active && !(r.tp && role.value === "etudiant")).map((r) => ({ valeur: String(r.id), libelle: r.nom })));
-const ressource = computed(() => RESSOURCES.find((r) => String(r.id) === ressourceId.value));
-const utilise = computed(() => quotaActuel(utilisateur.value.id));
+// Premier jour ouvré après aujourd'hui (heure du navigateur) : date proposée au départ, toujours dans le futur.
+function prochainJourOuvre() {
+    let jour = ajouterJours(new Date().toISOString().slice(0, 10), 1);
+    for (let essai = 0; essai < 7 && indexJour(jour) > 4; essai++) {
+        jour = ajouterJours(jour, 1);
+    }
+    return jour;
+}
+
+// Charge les ressources (réservables seulement : une salle de TP n'est pas proposée à un étudiant) et mes réservations (pour le quota).
+const { erreur } = useCharge(async () => {
+    ressources.value = (await chargerRessources()).filter((r) => r.reservable);
+    miennes.value = await chargerReservations();
+    const voulue = String(route.query.ressource ?? "");
+    ressourceId.value = ressources.value.some((r) => String(r.id) === voulue) ? voulue : String(ressources.value[0]?.id ?? "");
+    date.value = prochainJourOuvre();
+}, "Impossible de charger les ressources.");
+
+const options = computed(() => ressources.value.map((r) => ({ valeur: String(r.id), libelle: r.nom })));
+const ressource = computed(() => ressources.value.find((r) => String(r.id) === ressourceId.value));
+const utilise = computed(() => profil.value?.quota?.utilise ?? 0);
+const maximum = computed(() => profil.value?.quota?.max ?? 0);
 const dateOk = computed(() => estDateValide(date.value));
-
-// Vérification en direct de la demande (créneau, chevauchement, quota, salle de TP) : elle colore le bloc et remplit les messages.
-const verdict = computed(() => {
-    const h = (valeur) => String(valeur).padStart(2, "0");
-    return evaluerDemande({ ressourceId: Number(ressourceId.value), debut: `${date.value}T${h(debut.value)}:00`, fin: `${date.value}T${h(fin.value)}:00` }, contexteDemande(role.value, utilisateur.value.id));
-});
 
 // Semaine affichée = celle de la date choisie ; changer de semaine décale la date du même nombre de jours (le bloc la suit).
 const lundi = computed({
-    get: () => (dateOk.value ? lundiDe(date.value) : LUNDI_MAQUETTE),
+    get: () => (dateOk.value ? lundiDe(date.value) : ""),
     set: (nouveau) => {
         if (dateOk.value) {
             date.value = ajouterJours(date.value, ecartJours(lundi.value, nouveau));
         }
     }
+});
+
+// Occupation de la ressource pour la semaine affichée : relue à chaque changement de ressource ou de semaine.
+// Le compteur écarte une réponse arrivée en retard après un nouveau changement.
+let derniereDemande = 0;
+async function chargerOccupes() {
+    const numero = ++derniereDemande;
+    if (!ressource.value || !lundi.value) {
+        occupes.value = [];
+        return;
+    }
+    try {
+        const creneaux = await chargerOccupation(ressource.value.id, lundi.value);
+        if (numero === derniereDemande) {
+            occupes.value = creneaux;
+        }
+    } catch (e) {
+        erreurServeur.value = messageErreur(e, "Impossible de lire les créneaux déjà pris.");
+    }
+}
+watch([ressourceId, lundi, () => ressources.value.length], chargerOccupes);
+
+// Vérification en direct de la demande (créneau, chevauchement, quota, salle de TP) : elle colore le bloc et remplit les messages.
+// Les créneaux pris sont passés « validee » (le statut gris de l'affichage n'est pas un statut métier) pour compter comme conflits.
+const verdict = computed(() => {
+    const h = (valeur) => String(valeur).padStart(2, "0");
+    const pris = occupes.value.map((o) => ({ ...o, statut: "validee" }));
+    const contexte = {
+        role: role.value, utilisateurId: utilisateur.value?.id, ressources: ressources.value, reservations: [...pris, ...miennes.value],
+        quotas: { [role.value]: maximum.value }, maintenant: texteParis(new Date())
+    };
+    return evaluerDemande({ ressourceId: Number(ressourceId.value), debut: `${date.value}T${h(debut.value)}:00`, fin: `${date.value}T${h(fin.value)}:00` }, contexte);
 });
 
 // Le bloc du planning est une vue des champs du formulaire. Un début >= fin (saisie du formulaire) s'affiche sur 1 h, en rouge.
@@ -62,17 +116,26 @@ const selection = computed({
         fin.value = String(s.fin);
     }
 });
-
-// Créneaux déjà pris sur la ressource choisie : tous en gris, sans nom.
-const occupes = computed(() => creneauxDeLaSemaine(lundi.value, { anonymes: true, utilisateurId: null, ressourceId: Number(ressourceId.value), nbJours: JOURS.length }));
 const valide = computed(() => verdict.value.statut !== null);
 
-// Envoi : la case de confirmation est exigée, puis le bandeau dit si la demande est validée ou soumise au gestionnaire.
-function envoyer() {
+// Envoi : la case de confirmation est exigée, puis la demande part au serveur, qui décide (validée, soumise au gestionnaire ou refusée).
+async function envoyer() {
     tentative.value = true;
     resultat.value = "";
-    if (confirme.value && verdict.value.statut) {
-        resultat.value = verdict.value.statut === "validee" ? "Réservation validée." : "Demande envoyée au gestionnaire.";
+    erreurServeur.value = "";
+    if (!confirme.value || !verdict.value.statut || envoiEnCours.value) {
+        return;
+    }
+    envoiEnCours.value = true;
+    try {
+        const cree = await envoyerDemande({ ressourceId: Number(ressourceId.value), debut: parisVersIso(date.value, Number(debut.value)), fin: parisVersIso(date.value, Number(fin.value)) });
+        resultat.value = cree.statut === "validee" ? "Réservation validée." : "Demande envoyée au gestionnaire.";
+        miennes.value = await chargerReservations();
+        await Promise.all([chargerOccupes(), chargerSession(true)]);
+    } catch (e) {
+        erreurServeur.value = messageErreur(e, "La demande n'a pas pu être enregistrée. Réessayez.");
+    } finally {
+        envoiEnCours.value = false;
     }
 }
 </script>
@@ -82,26 +145,27 @@ function envoyer() {
         <h1 data-testid="titre">Nouvelle réservation</h1>
         <div class="editeur">
             <AppCard class="editeur__formulaire">
-                <AppStat libelle="Votre quota" :valeur="`${utilise} / ${QUOTAS[role]} actives`" :courant="utilise" :maximum="QUOTAS[role]" />
+                <AppStat libelle="Votre quota" :valeur="`${utilise} / ${maximum} actives`" :courant="utilise" :maximum="maximum" />
                 <form novalidate @submit.prevent="envoyer">
                     <AppSelect v-model="ressourceId" label="Ressource" :options="options" :erreur="verdict.erreurs.ressource" data-testid="champ-ressource" />
                     <AppInput v-model="date" label="Date" type="date" required data-testid="champ-date" />
                     <AppSelect v-model="debut" label="Début" :options="HEURES_DEBUT" :erreur="verdict.erreurs.debut" data-testid="champ-debut" />
                     <AppSelect v-model="fin" label="Fin" :options="HEURES_FIN" :erreur="verdict.erreurs.fin" data-testid="champ-fin" />
-                    <AppInput v-model="motif" label="Motif" placeholder="Facultatif" />
                     <AppCheckbox v-model="confirme" data-testid="champ-confirme">Je confirme avoir lu les règles d'annulation (jusqu'à 24 h avant le début).</AppCheckbox>
                     <AppAlerte v-if="tentative && !confirme" type="erreur">Confirmez avoir lu les règles d'annulation.</AppAlerte>
                     <AppAlerte v-if="verdict.erreurs.quota" type="erreur" data-testid="erreur-quota">{{ verdict.erreurs.quota }}</AppAlerte>
+                    <AppAlerte v-if="erreur" type="erreur" data-testid="erreur-chargement">{{ erreur }}</AppAlerte>
+                    <AppAlerte v-if="erreurServeur" type="erreur" data-testid="erreur-serveur">{{ erreurServeur }}</AppAlerte>
                     <AppAlerte v-if="resultat" type="succes" data-testid="resultat">{{ resultat }}</AppAlerte>
                     <p class="validation">Validation : <AppBadge :statut="ressource?.validation ? 'demandee' : 'validee'" /> {{ ressource?.validation ? "par un gestionnaire" : "automatique" }}</p>
                     <div class="actions">
                         <AppButton to="/reservations" variante="secondaire">Annuler</AppButton>
-                        <AppButton type="submit" data-testid="envoyer">Envoyer la demande</AppButton>
+                        <AppButton type="submit" data-testid="envoyer" :disabled="envoiEnCours">Envoyer la demande</AppButton>
                     </div>
                 </form>
             </AppCard>
             <div class="editeur__planning">
-                <AppSemaine v-model="lundi" />
+                <AppSemaine v-if="lundi" v-model="lundi" />
                 <AppCard>
                     <AppPlanning
                         v-model:selection="selection" :creneaux="occupes" :jours="JOURS" :heure-debut="HEURE_MIN" :heure-fin="HEURE_MAX"

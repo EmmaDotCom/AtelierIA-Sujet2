@@ -275,3 +275,124 @@ create policy historique_lecture on historique for select using (a_permission('v
 drop policy if exists historique_roles_lecture on historique_roles;
 create policy historique_roles_lecture on historique_roles for select
     using (a_permission('gerer_roles') or a_permission('voir_historique'));
+
+-- ─── Réservations : création et changements d'état atomiques (tickets T-02, T-04, T-05, T-07, T-08) ──────────
+-- Pourquoi des fonctions SQL : quota, chevauchement et historique doivent tenir MÊME si deux requêtes arrivent
+-- en même temps. Un contrôle fait en JavaScript lirait un état déjà périmé ; ici tout se passe dans UNE transaction.
+-- Appelées uniquement par l'API (clé secrète) ; jamais exposées au navigateur (droits retirés plus bas).
+-- Codes d'erreur propres (traduits par server/utils/erreurs.js) : RQ001 quota atteint, RQ002 salle de TP interdite,
+-- RQ003 ressource inactive, RQ004 délai d'annulation dépassé, RQ005 transition d'état interdite.
+
+-- Crée une réservation pour p_utilisateur. Statut initial : « validee » si la ressource n'exige pas de validation,
+-- sinon « demandee ». Écrit la première ligne d'historique. Retourne l'identifiant créé.
+create or replace function creer_reservation(
+    p_utilisateur uuid, p_ressource bigint, p_debut timestamptz, p_fin timestamptz,
+    p_maintenant timestamptz default now()
+) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+    v_ressource  ressources%rowtype;
+    v_profil     profils%rowtype;
+    v_quota      integer;
+    v_actives    integer;
+    v_statut     statut_reservation;
+    v_id         bigint;
+begin
+    if p_utilisateur is null or p_ressource is null or p_debut is null or p_fin is null then
+        raise exception 'Paramètre manquant' using errcode = '22023';
+    end if;
+    -- Verrou sur le profil : deux demandes simultanées de la même personne passent l'une après l'autre,
+    -- donc la seconde voit le quota déjà entamé par la première.
+    select * into v_profil from profils where id = p_utilisateur for update;
+    if not found or not v_profil.actif then
+        raise exception 'Compte inconnu ou désactivé' using errcode = '42501';
+    end if;
+    if not a_permission('reserver', p_utilisateur) then
+        raise exception 'Permission reserver requise' using errcode = '42501';
+    end if;
+    select * into v_ressource from ressources where id = p_ressource;
+    if not found then
+        raise exception 'Ressource introuvable' using errcode = 'P0002';
+    end if;
+    if not v_ressource.active then
+        raise exception 'Ressource désactivée' using errcode = 'RQ003';
+    end if;
+    if v_ressource.salle_tp and not a_permission('reserver_salle_tp', p_utilisateur) then
+        raise exception 'Salle de TP réservée aux enseignants' using errcode = 'RQ002';
+    end if;
+    -- Quota : réservations actives (demandées ou validées) pas encore terminées.
+    select quota_actives into v_quota from roles where code = v_profil.role;
+    select count(*) into v_actives from reservations
+        where utilisateur_id = p_utilisateur and statut in ('demandee', 'validee') and fin > p_maintenant;
+    if v_actives >= v_quota then
+        raise exception 'Quota atteint (% sur %)', v_actives, v_quota using errcode = 'RQ001';
+    end if;
+    v_statut := case when v_ressource.validation_requise then 'demandee' else 'validee' end;
+    -- Durée nulle ou négative : refusée par la contrainte creneau_valide (23514) ; chevauchement : pas_de_chevauchement (23P01).
+    insert into reservations (ressource_id, utilisateur_id, debut, fin, statut)
+    values (p_ressource, p_utilisateur, p_debut, p_fin, v_statut)
+    returning id into v_id;
+    insert into historique (reservation_id, ancien_statut, nouveau_statut, acteur_id, acteur_role)
+    values (v_id, null, v_statut, p_utilisateur, v_profil.role);
+    return v_id;
+end $$;
+
+-- Change l'état d'une réservation : p_action = 'valider' | 'refuser' | 'annuler'.
+--  - valider / refuser : permission valider_reservation, uniquement depuis « demandee » ; le motif est conservé.
+--  - annuler : la personne qui a réservé, ou quelqu'un qui a valider_reservation ; depuis « demandee » ou « validee » ;
+--    possible jusqu'à 24 h avant le début, exactement 24 h compris (début - maintenant >= 24 h).
+-- Écrit une ligne d'historique avec le rôle de l'acteur AU MOMENT de l'action.
+create or replace function changer_statut_reservation(
+    p_acteur uuid, p_reservation bigint, p_action text, p_motif text default null,
+    p_maintenant timestamptz default now()
+) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+    v_res     reservations%rowtype;
+    v_profil  profils%rowtype;
+    v_nouveau statut_reservation;
+begin
+    if p_acteur is null or p_reservation is null or p_action is null then
+        raise exception 'Paramètre manquant' using errcode = '22023';
+    end if;
+    if p_action not in ('valider', 'refuser', 'annuler') then
+        raise exception 'Action inconnue : %', p_action using errcode = '22023';
+    end if;
+    select * into v_profil from profils where id = p_acteur;
+    if not found or not v_profil.actif then
+        raise exception 'Compte inconnu ou désactivé' using errcode = '42501';
+    end if;
+    -- Verrou sur la réservation : deux décisions simultanées passent l'une après l'autre.
+    select * into v_res from reservations where id = p_reservation for update;
+    if not found then
+        raise exception 'Réservation introuvable' using errcode = 'P0002';
+    end if;
+    if p_action in ('valider', 'refuser') then
+        if not a_permission('valider_reservation', p_acteur) then
+            raise exception 'Permission valider_reservation requise' using errcode = '42501';
+        end if;
+        if v_res.statut <> 'demandee' then
+            raise exception 'Seule une demande en attente peut être validée ou refusée' using errcode = 'RQ005';
+        end if;
+        v_nouveau := case when p_action = 'valider' then 'validee' else 'refusee' end;
+    else
+        if v_res.utilisateur_id <> p_acteur and not a_permission('valider_reservation', p_acteur) then
+            raise exception 'Cette réservation n''est pas la vôtre' using errcode = '42501';
+        end if;
+        if v_res.statut not in ('demandee', 'validee') then
+            raise exception 'Cette réservation ne peut plus être annulée' using errcode = 'RQ005';
+        end if;
+        if v_res.debut - p_maintenant < interval '24 hours' then
+            raise exception 'Annulation impossible moins de 24 h avant le début' using errcode = 'RQ004';
+        end if;
+        v_nouveau := 'annulee';
+    end if;
+    update reservations set statut = v_nouveau where id = p_reservation;
+    insert into historique (reservation_id, ancien_statut, nouveau_statut, acteur_id, acteur_role, motif)
+    values (p_reservation, v_res.statut, v_nouveau, p_acteur, v_profil.role, nullif(trim(coalesce(p_motif, '')), ''));
+end $$;
+
+revoke all on function creer_reservation(uuid, bigint, timestamptz, timestamptz, timestamptz) from public, anon, authenticated;
+grant execute on function creer_reservation(uuid, bigint, timestamptz, timestamptz, timestamptz) to service_role;
+revoke all on function changer_statut_reservation(uuid, bigint, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function changer_statut_reservation(uuid, bigint, text, text, timestamptz) to service_role;

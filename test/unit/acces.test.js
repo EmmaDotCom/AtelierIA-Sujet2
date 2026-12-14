@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { redirection, estPageConnexion } from "../../app/utils/acces.js";
-import { estRole, LIBELLES_ROLE } from "../../app/utils/roles.js";
+import { estRole, estRoleGestion, LIBELLES_ROLE } from "../../app/utils/roles.js";
 import { MENUS } from "../../app/utils/menus.js";
 
 test("visiteur : la racine et toute page inconnue renvoient vers /connexion", () => {
@@ -21,7 +21,7 @@ test("visiteur : connexion, charte graphique et rôles valides sont libres (avec
 });
 
 test("visiteur : rôle inconnu, rôle de prototype ou chemin trop profond -> /connexion", () => {
-    assert.equal(redirection("/connexion/admin"), "/connexion");
+    assert.equal(redirection("/connexion/administrateur"), "/connexion");
     assert.equal(redirection("/connexion/constructor"), "/connexion");
     assert.equal(redirection("/connexion/etudiant/extra"), "/connexion");
 });
@@ -52,11 +52,27 @@ test("enseignant : salles de TP et réservations oui, gestion non", () => {
     assert.equal(redirection("/gestion/roles", "enseignant"), "/acces-refuse");
 });
 
-test("gestionnaire : gestion oui, réservations personnelles et salles enseignant non", () => {
+test("gestionnaire : gestion oui, mais pas les rôles (admin seul) ni les réservations personnelles ni les salles enseignant", () => {
     assert.equal(redirection("/gestion/historique", "gestionnaire"), null);
+    assert.equal(redirection("/gestion/comptes", "gestionnaire"), null);
+    assert.equal(redirection("/gestion/roles", "gestionnaire"), "/acces-refuse");
+    assert.equal(redirection("/gestion/roles/", "gestionnaire"), "/acces-refuse");
     assert.equal(redirection("/reservations/nouvelle", "gestionnaire"), "/acces-refuse");
     assert.equal(redirection("/enseignant/salles-tp", "gestionnaire"), "/acces-refuse");
     assert.equal(redirection("/gestionnaire-x", "gestionnaire"), null, "« /gestion » ne doit pas attraper « /gestionnaire-x »");
+});
+
+test("admin : toute la gestion dont les rôles, mais ni réservations personnelles ni salles enseignant", () => {
+    for (const page of ["/gestion/demandes", "/gestion/historique", "/gestion/comptes", "/gestion/roles", "/gestion/ressources/3"]) {
+        assert.equal(redirection(page, "admin"), null, page);
+    }
+    assert.equal(redirection("/reservations/nouvelle", "admin"), "/acces-refuse");
+    assert.equal(redirection("/enseignant/salles-tp", "admin"), "/acces-refuse");
+});
+
+test("étudiant et enseignant : pas d'écran des rôles", () => {
+    assert.equal(redirection("/gestion/roles", "etudiant"), "/acces-refuse");
+    assert.equal(redirection("/gestion/roles", "enseignant"), "/acces-refuse");
 });
 
 test("connecté : une page inconnue est laissée à la page 404", () => {
@@ -66,7 +82,7 @@ test("connecté : une page inconnue est laissée à la page 404", () => {
 test("chemin ou rôle invalide -> erreur explicite", () => {
     assert.throws(() => redirection("connexion"), TypeError);
     assert.throws(() => redirection(undefined), TypeError);
-    assert.throws(() => redirection("/", "admin"), TypeError);
+    assert.throws(() => redirection("/", "organisateur"), TypeError);
 });
 
 test("estPageConnexion : vrai seulement sous /connexion", () => {
@@ -76,12 +92,29 @@ test("estPageConnexion : vrai seulement sous /connexion", () => {
     assert.equal(estPageConnexion("/"), false);
 });
 
-test("estRole : les trois rôles du schéma, rien d'autre", () => {
+test("estRole : les quatre rôles du schéma, rien d'autre", () => {
     assert.equal(estRole("etudiant"), true);
     assert.equal(estRole("gestionnaire"), true);
+    assert.equal(estRole("admin"), true);
     assert.equal(estRole("organisateur"), false);
     assert.equal(estRole("__proto__"), false);
     assert.equal(estRole(42), false);
+});
+
+test("estRoleGestion : gestionnaire et admin seulement", () => {
+    assert.deepEqual(Object.keys(LIBELLES_ROLE).filter(estRoleGestion), ["gestionnaire", "admin"]);
+    assert.equal(estRoleGestion(undefined), false);
+});
+
+test("menus : seul l'admin a le lien Rôles ; l'admin a tout le menu du gestionnaire", () => {
+    const liens = (role) => MENUS[role].map((l) => l.to);
+    assert.ok(liens("admin").includes("/gestion/roles"));
+    for (const role of ["etudiant", "enseignant", "gestionnaire"]) {
+        assert.ok(!liens(role).includes("/gestion/roles"), role);
+    }
+    for (const lien of liens("gestionnaire")) {
+        assert.ok(liens("admin").includes(lien), `l'admin doit aussi avoir ${lien}`);
+    }
 });
 
 test("menus : chaque rôle a un menu, et chaque lien du menu est autorisé pour ce rôle", () => {

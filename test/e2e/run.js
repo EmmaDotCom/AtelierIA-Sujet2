@@ -64,6 +64,22 @@ function makeTools(scenario, session, result) {
     return tools;
 }
 
+// Exécute les nettoyages enregistrés par le scénario (comptes de test...) ; une erreur est affichée, jamais avalée.
+async function nettoyerSession(session) {
+    for (const nettoyage of session.nettoyages) {
+        try {
+            await nettoyage();
+        } catch (error) {
+            console.error("nettoyage impossible :", error);
+        }
+    }
+}
+
+// Un scénario peut se limiter à un mode de l'API (« simulee » ou « reelle », voir harness.js) ; sans `mode`, il tourne dans les deux.
+function convientAuMode(scenario, mode) {
+    return scenario.mode === undefined || scenario.mode === mode;
+}
+
 async function runScenario(run, scenario) {
     const result = { id: scenario.id, title: scenario.title, status: "ok", steps: [], screenshots: [], errors: [], ms: 0 };
     const started = Date.now();
@@ -75,6 +91,7 @@ async function runScenario(run, scenario) {
         result.steps.push({ name: "scénario", status: "echec", ms: 0, error: String(error?.stack || error).slice(0, 800) });
     }
     if (session) {
+        await nettoyerSession(session);
         // Un scénario peut déclarer des erreurs console ATTENDUES (ex. Chrome écrit « Failed to load resource : 401 »
         // quand l'API refuse volontairement une requête). Seules celles-là sont ignorées ; toute autre fait échouer.
         const attendues = Array.isArray(scenario.erreursConsoleAttendues) ? scenario.erreursConsoleAttendues : [];
@@ -93,10 +110,15 @@ async function main() {
     const { only } = parseArgs(process.argv.slice(2));
     const scenarios = await loadScenarios(only);
     const run = await startRun();
+    console.log(`API pour les tests : ${run.mode === "reelle" ? "réelle (.env détecté, projet Supabase de test)" : "simulée (aucun .env)"}`);
     const results = [];
     try {
         for (const scenario of scenarios) {
-            results.push(await runScenario(run, scenario));
+            if (convientAuMode(scenario, run.mode)) {
+                results.push(await runScenario(run, scenario));
+            } else {
+                console.log(`IGNORE ${scenario.id} (réservé au mode « ${scenario.mode} » de l'API)`);
+            }
         }
     } finally {
         await run.stop();

@@ -40,7 +40,7 @@ test("durée nulle ou négative -> erreur sur la fin ; passage de minuit refusé
     const c = contexteDemande("etudiant", camille.id);
     assert.match(evaluerDemande(demande(1, "2026-12-14T08:00", "2026-12-14T08:00"), c).erreurs.fin, /nulle/);
     assert.match(evaluerDemande(demande(1, "2026-12-14T10:00", "2026-12-14T08:00"), c).erreurs.fin, /après le début/);
-    assert.match(evaluerDemande(demande(1, "2026-12-14T23:00", "2026-12-15T01:00"), c).erreurs.fin, /entre 8 h et 19 h/);
+    assert.match(evaluerDemande(demande(1, "2026-12-14T23:00", "2026-12-15T01:00"), c).erreurs.fin, /entre 8 h et 18 h/);
 });
 
 test("salle de TP : refusée à l'étudiant, acceptée à l'enseignant", () => {
@@ -92,10 +92,10 @@ test("planning : les créneaux des autres sont anonymes, les miens détaillés",
     assert.equal(creneauxDeLaSemaine("2026-12-07", { avecDemandeur: true }).find((c) => c.id === 124).titre, "Salle A - Camille Martin");
 });
 
-test("evaluerDemande : un samedi ou un créneau après 19 h est refusé (horaires lundi-vendredi, 8 h-19 h)", () => {
+test("evaluerDemande : un samedi ou un créneau après 18 h est refusé (horaires lundi-vendredi, 8 h-18 h)", () => {
     const samedi = evaluerDemande(demande(1, "2026-12-12T10:00", "2026-12-12T12:00"), contexteDemande("etudiant", camille.id));
     assert.equal(samedi.statut, null);
     assert.match(samedi.erreurs.fin, /lundi au vendredi/);
     const tard = evaluerDemande(demande(1, "2026-12-14T18:00", "2026-12-14T20:00"), contexteDemande("etudiant", camille.id));
-    assert.match(tard.erreurs.fin, /entre 8 h et 19 h/);
+    assert.match(tard.erreurs.fin, /entre 8 h et 18 h/);
 });

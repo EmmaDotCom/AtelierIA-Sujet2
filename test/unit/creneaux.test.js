@@ -38,15 +38,15 @@ test("annulationPossible : exactement 24 h = permis, 23 h 59 = refusé", () => {
     assert.equal(annulationPossible("2026-12-20T08:00", "2026-12-09T09:00"), true);
 });
 
-test("validerHoraires : lundi-vendredi 8 h-19 h accepté, bornes comprises (début 8 h, fin 19 h)", () => {
-    assert.equal(validerHoraires("2026-12-07T08:00", "2026-12-07T19:00"), "");
-    assert.equal(validerHoraires("2026-12-11T18:00", "2026-12-11T19:00"), "");
+test("validerHoraires : lundi-vendredi 8 h-18 h accepté, bornes comprises (début 8 h, fin 18 h)", () => {
+    assert.equal(validerHoraires("2026-12-07T08:00", "2026-12-07T18:00"), "");
+    assert.equal(validerHoraires("2026-12-11T17:00", "2026-12-11T18:00"), "");
 });
 
-test("validerHoraires : avant 8 h, après 19 h et sur deux jours refusés", () => {
-    assert.match(validerHoraires("2026-12-08T07:00", "2026-12-08T09:00"), /entre 8 h et 19 h/);
-    assert.match(validerHoraires("2026-12-08T18:00", "2026-12-08T20:00"), /entre 8 h et 19 h/);
-    assert.match(validerHoraires("2026-12-08T18:00", "2026-12-09T01:00"), /entre 8 h et 19 h/);
+test("validerHoraires : avant 8 h, après 18 h et sur deux jours refusés", () => {
+    assert.match(validerHoraires("2026-12-08T07:00", "2026-12-08T09:00"), /entre 8 h et 18 h/);
+    assert.match(validerHoraires("2026-12-08T17:00", "2026-12-08T19:00"), /entre 8 h et 18 h/);
+    assert.match(validerHoraires("2026-12-08T17:00", "2026-12-09T01:00"), /entre 8 h et 18 h/);
 });
 
 test("validerHoraires : samedi et dimanche refusés", () => {

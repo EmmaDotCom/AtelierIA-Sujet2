@@ -1,36 +1,42 @@
 <!-- Gestionnaire : historique complet, LECTURE SEULE (aucun bouton modifier ou supprimer : il est non modifiable par conception).
+     Données : GET /api/historique (permission voir_historique) et GET /api/reservations (pour la ressource de chaque ligne).
      Filtres, pagination (5 lignes par page) et export CSV des lignes filtrées. Le rôle affiché est celui de l'acteur au moment de l'action. -->
 <script setup>
 import { computed, ref, watch } from "vue";
 import { useHead } from "#imports";
-import { HISTORIQUE, LIBELLES_ACTION, RESERVATIONS, RESSOURCES, ressourcePar, utilisateurPar } from "~/utils/donnees-maquette.js";
+import { useCharge } from "~/composables/useCharge.js";
+import { chargerHistorique, chargerReservations, chargerRessources } from "~/utils/appels.js";
+import { ACTIONS_HISTORIQUE } from "~/utils/adaptateurs.js";
 import { LIBELLES_ROLE } from "~/utils/roles.js";
 import { versCsv } from "~/utils/csv.js";
 
 useHead({ title: "Historique" });
 const PAR_PAGE = 5;
-const COLONNES = [{ cle: "quand", libelle: "Date et heure (UTC)" }, { cle: "acteur", libelle: "Acteur (rôle à ce moment)" }, { cle: "libelleAction", libelle: "Action" }, { cle: "reservation", libelle: "Réservation" }];
-const OPTIONS_ACTIONS = [{ valeur: "toutes", libelle: "Toutes les actions" }, ...Object.entries(LIBELLES_ACTION).map(([valeur, libelle]) => ({ valeur, libelle }))];
-const OPTIONS_RESSOURCES = [{ valeur: "toutes", libelle: "Toutes les ressources" }, ...RESSOURCES.map((r) => ({ valeur: String(r.id), libelle: r.nom }))];
+const COLONNES = [{ cle: "quand", libelle: "Date et heure (Paris)" }, { cle: "acteur", libelle: "Acteur (rôle à ce moment)" }, { cle: "libelleAction", libelle: "Action" }, { cle: "reservation", libelle: "Réservation" }];
+const OPTIONS_ACTIONS = [{ valeur: "toutes", libelle: "Toutes les actions" }, ...Object.entries(ACTIONS_HISTORIQUE).map(([valeur, libelle]) => ({ valeur, libelle }))];
 
 const action = ref("toutes");
 const ressource = ref("toutes");
 const utilisateur = ref("");
 const page = ref(1);
+const ressources = ref([]);
+const toutes = ref([]);
 
-// Lignes lisibles (noms au lieu d'identifiants), de la plus récente à la plus ancienne.
-const toutes = HISTORIQUE.map((h) => {
-    const reservation = RESERVATIONS.find((r) => r.id === h.reservationId);
-    return {
+// Lignes lisibles (noms au lieu d'identifiants), de la plus récente à la plus ancienne (l'API les trie déjà ainsi).
+const { erreur } = useCharge(async () => {
+    const [historique, reservations, liste] = await Promise.all([chargerHistorique(), chargerReservations(), chargerRessources()]);
+    ressources.value = liste;
+    const parId = new Map(reservations.map((r) => [r.id, r]));
+    toutes.value = historique.map((h) => ({
         ...h,
-        acteur: `${utilisateurPar(h.acteurId).nom} (${LIBELLES_ROLE[h.acteurRole].toLowerCase()})`,
-        libelleAction: LIBELLES_ACTION[h.action],
-        ressourceId: reservation.ressourceId,
-        reservation: `#${h.reservationId} ${ressourcePar(reservation.ressourceId).nom}`
-    };
-}).reverse();
+        acteur: `${h.acteurNom} (${(LIBELLES_ROLE[h.acteurRole] ?? h.acteurRole).toLowerCase()})`,
+        ressourceId: parId.get(h.reservationId)?.ressourceId,
+        reservation: `#${h.reservationId} ${parId.get(h.reservationId)?.ressource ?? ""}`.trim()
+    }));
+}, "Impossible de charger l'historique.");
 
-const filtrees = computed(() => toutes.filter((l) => (action.value === "toutes" || l.action === action.value)
+const OPTIONS_RESSOURCES = computed(() => [{ valeur: "toutes", libelle: "Toutes les ressources" }, ...ressources.value.map((r) => ({ valeur: String(r.id), libelle: r.nom }))]);
+const filtrees = computed(() => toutes.value.filter((l) => (action.value === "toutes" || l.action === action.value)
     && (ressource.value === "toutes" || String(l.ressourceId) === ressource.value)
     && l.acteur.toLowerCase().includes(utilisateur.value.trim().toLowerCase())));
 const total = computed(() => Math.max(1, Math.ceil(filtrees.value.length / PAR_PAGE)));
@@ -54,6 +60,7 @@ function exporter() {
             <h1 data-testid="titre">Historique</h1>
             <AppButton variante="secondaire" data-testid="export-csv" @click="exporter">Exporter en CSV</AppButton>
         </div>
+        <AppAlerte v-if="erreur" type="erreur" data-testid="erreur-chargement">{{ erreur }}</AppAlerte>
         <AppAlerte type="info" data-testid="bandeau">Historique non modifiable : aucune ligne ne peut être changée ni supprimée.</AppAlerte>
         <div class="filtres">
             <AppSelect v-model="action" label="Action" :options="OPTIONS_ACTIONS" data-testid="filtre-action" />

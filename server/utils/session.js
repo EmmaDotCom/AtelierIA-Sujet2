@@ -1,7 +1,7 @@
 // Session de l'utilisateur côté serveur (tickets T-15 et T-21) : cookies httpOnly, vérification du jeton,
 // renouvellement automatique, chargement du profil et des permissions.
 // Utilise les fonctions de Nuxt (getCookie, setCookie…, disponibles sans import dans server/) : testé de bout en bout
-// par test/e2e/scenarios/04-connexion.js ; la logique pure est dans cookies.js et regles/ (tests unitaires).
+// par test/e2e/scenarios/08-api-connexion.js ; la logique pure est dans cookies.js et regles/ (tests unitaires).
 import { createClient } from "@supabase/supabase-js";
 import { verifyCredentials } from "@supabase/server/core";
 import { requireEnv } from "./supabase.js";
