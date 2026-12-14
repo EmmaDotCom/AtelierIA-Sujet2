@@ -3,7 +3,7 @@ import globals from "globals";
 import pluginVue from "eslint-plugin-vue";
 
 export default [
-    { ignores: ["node_modules/", ".nuxt/", ".output/", ".vercel/", "test-results/", "doc-prive/", "doc-public/"] },
+    { ignores: ["node_modules/", ".nuxt/", ".output/", ".vercel/", "test-results/", "doc-prive/", "doc-public/", "archive/"] },
     ...pluginVue.configs["flat/essential"],
     {
         files: ["**/*.js", "**/*.vue"],

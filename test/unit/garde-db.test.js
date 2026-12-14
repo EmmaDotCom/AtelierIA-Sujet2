@@ -8,7 +8,11 @@ const URL_TEST = "https://projettest123.supabase.co";
 test("refProjet : extrait l'identifiant du projet, null sinon", () => {
     assert.equal(refProjet(URL_TEST), "projettest123");
     assert.equal(refProjet(`${URL_TEST}/`), "projettest123");
-    assert.equal(refProjet("http://localhost:54321"), null);
+    // Pile Docker locale : identifiant « local » ; un autre port ou un autre hôte http reste refusé.
+    assert.equal(refProjet("http://localhost:54321"), "local");
+    assert.equal(refProjet("http://127.0.0.1:54321/"), "local");
+    assert.equal(refProjet("http://127.0.0.1:9999"), null);
+    assert.equal(refProjet("http://exemple.local:54321"), null);
     assert.equal(refProjet(undefined), null);
 });
 

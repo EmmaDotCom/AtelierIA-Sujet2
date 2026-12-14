@@ -9,6 +9,11 @@ export function refProjet(urlSupabase) {
     if (typeof urlSupabase !== "string" || urlSupabase === "") {
         return null;
     }
+    // Pile Docker locale (supabase start) : http://127.0.0.1:54321 ou localhost, identifiant « local ».
+    // Elle est jetable (supabase db reset), donc sans risque pour la production.
+    if (/^http:\/\/(127\.0\.0\.1|localhost):54321\/?$/i.test(urlSupabase.trim())) {
+        return "local";
+    }
     const trouve = /^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/i.exec(urlSupabase.trim());
     return trouve ? trouve[1].toLowerCase() : null;
 }
@@ -21,7 +26,7 @@ export function verifierBaseDeTest({ urlSupabase, refTest }) {
     }
     const ref = refProjet(urlSupabase);
     if (!ref) {
-        throw new Error("SUPABASE_URL manquante ou mal formée (attendu : https://<ref>.supabase.co).");
+        throw new Error("SUPABASE_URL manquante ou mal formée (attendu : https://<ref>.supabase.co ou http://127.0.0.1:54321 en local).");
     }
     if (ref !== refTest.trim().toLowerCase()) {
         throw new Error("SUPABASE_URL ne désigne pas le projet de test (SUPABASE_PROJET_TEST) : tests refusés pour protéger la base.");
