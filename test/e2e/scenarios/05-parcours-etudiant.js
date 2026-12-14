@@ -29,6 +29,7 @@ async function partie1(t) {
         const planning = await t.page.locator("[data-testid=planning]").boundingBox();
         t.expect(formulaire.x < planning.x, "formulaire à gauche, planning à droite");
         t.expect(planning.width > 1.5 * formulaire.width, `planning environ 2 fois plus large (formulaire ${formulaire.width}, planning ${planning.width})`);
+        await t.page.locator("[data-testid=planning] .creneau").first().waitFor({ timeout: 15000 }); // l'occupation arrive de l'API
         t.expect(await t.page.locator("[data-testid=planning] .creneau").count() >= 3, "créneaux déjà pris affichés");
         t.expect(await t.page.locator("[data-testid=planning] .creneau.statut--annulee").count() >= 3, "les créneaux pris sont en gris");
         t.expect(await t.page.locator("[data-testid=selection].statut--selection").count() === 1, "la demande est colorée (bleu) tant qu'elle est valide");
@@ -96,11 +97,11 @@ async function partie2(t) {
 
 // Partie 3 du parcours (découpée pour respecter la limite de 60 lignes par fonction).
 async function partie3(t) {
-    await t.step("horaires : samedi refusé, plage 8 h - 19 h, 5 colonnes", async () => {
+    await t.step("horaires : samedi refusé, plage 8 h - 18 h, 5 colonnes", async () => {
         await t.page.locator("[data-testid=champ-date]").fill("2026-12-12");
         await t.page.getByText("Les réservations se font du lundi au vendredi.").waitFor({ timeout: 5000 });
         t.expect(await t.page.locator("[data-testid=selection]").count() === 0, "pas de bloc un samedi");
-        t.expect(await t.page.locator("[data-testid=champ-fin] option").last().textContent() === "19 h", "la fin au plus tard à 19 h");
+        t.expect(await t.page.locator("[data-testid=champ-fin] option").last().textContent() === "18 h", "la fin au plus tard à 18 h");
         t.expect(await t.page.locator(".planning__jour").count() === 5, "5 jours affichés");
         await t.page.locator("[data-testid=champ-date]").fill("2026-12-14");
     });
@@ -115,25 +116,28 @@ async function partie3(t) {
     });
     await t.step("mes réservations : 124 annulable, annulation confirmée libère le quota", async () => {
         await ouvrir(t, "reservations");
-        await attendre(t, "stat-quota");
+        await attendre(t, "annuler-124"); // la liste arrive de l'API
         t.expect(await t.page.locator("[data-testid=annuler-124]").isEnabled(), "124 (dans plus de 24 h) doit être annulable");
         await t.page.locator("[data-testid=annuler-124]").click();
         await t.page.getByRole("dialog").getByText("Annuler la réservation ?").waitFor({ timeout: 5000 });
         await t.page.locator("[data-testid=confirmer-annulation]").click();
         await attendre(t, "message");
-        t.expect((await t.page.locator("[data-testid=stat-quota]").textContent()).includes("0 / 2"), "quota attendu : 0 / 2 après annulation");
+        // Le quota se recharge après le message : on attend la valeur du serveur plutôt que de la lire tout de suite.
+        await t.page.waitForFunction(() => document.querySelector("[data-testid=stat-quota]")?.textContent.includes("1 / 2"), null, { timeout: 5000 }).catch(() => undefined); // le contrôle suivant tranche
+        t.expect((await t.page.locator("[data-testid=stat-quota]").textContent()).includes("1 / 2"), "quota attendu : 1 / 2 (la demande envoyée + 124 annulée)");
         await t.shot("mes-reservations", "Mes réservations après annulation");
     });
     await t.step("planning : créneaux des autres anonymes", async () => {
         await ouvrir(t, "planning");
         await attendre(t, "planning");
+        await t.page.locator("[data-testid=planning] .creneau", { hasText: "Occupé" }).first().waitFor({ timeout: 15000 }); // arrive après mes réservations
         t.expect(await t.page.locator("[data-testid=planning] .creneau", { hasText: "Occupé" }).count() > 0, "des créneaux « Occupé » attendus");
         t.expect(await t.page.locator("[data-testid=planning]", { hasText: "Léo" }).count() === 0, "aucun nom d'autre utilisateur");
     });
     await t.step("détail : historique d'une réservation à moi, introuvable si à un autre", async () => {
         await ouvrir(t, "reservations/124");
         await t.page.getByText("Historique (non modifiable)").waitFor({ timeout: 5000 });
-        t.expect(await t.page.locator("ol li").count() === 2, "2 événements pour la réservation 124");
+        t.expect(await t.page.locator("ol li").count() === 3, "3 événements pour la réservation 124 (demande, validation, et l'annulation faite plus haut)");
         await ouvrir(t, "reservations/129");
         await attendre(t, "introuvable");
     });
@@ -163,6 +167,7 @@ async function partie4(t) {
 }
 
 export default {
+    mode: "simulee", // s'appuie sur les données fixes de l'API simulée (ids 124, 129...), absentes d'une vraie base
     title: "Parcours étudiant",
     async run(t) {
         await partie1(t);

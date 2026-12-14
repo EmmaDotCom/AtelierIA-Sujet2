@@ -1,7 +1,7 @@
 // Page /charte-graphique : elle se charge sans erreur, la charte CSS est appliquée et chaque composant est présenté.
 // Un scénario échoue aussi sur toute exception ou console.error (dont les avertissements de props invalides).
 
-const SECTIONS = ["couleurs", "typo", "espacements", "boutons", "choix-role", "formulaire", "badges", "planning", "planning-edition", "alertes", "stats", "tableau", "frise", "modale", "structure"];
+const SECTIONS = ["couleurs", "typo", "espacements", "boutons", "choix-role", "formulaire-compte", "formulaire", "badges", "planning", "planning-edition", "alertes", "stats", "tableau", "frise", "modale", "structure"];
 
 export default {
     title: "Page /charte-graphique",
@@ -31,7 +31,8 @@ export default {
         await t.step("boutons, champs et statuts", async () => {
             t.expect(await t.page.locator("[data-testid=section-boutons] button").count() === 5, "5 boutons attendus (3 variantes, désactivé, grand) ; le lien est un <a>");
             t.expect(await t.page.locator("[data-testid=section-boutons] button:disabled").count() === 1, "1 bouton désactivé attendu");
-            t.expect(await t.page.getByLabel("Adresse e-mail").count() === 1, "le libellé doit être lié au champ e-mail");
+            t.expect(await t.page.locator("[data-testid=section-formulaire]").getByLabel("Adresse e-mail").count() === 1, "le libellé doit être lié au champ e-mail");
+            t.expect(await t.page.locator("[data-testid=section-formulaire-compte] select option").count() === 2, "AppFormCompte : 2 rôles proposés");
             t.expect(await t.page.locator("[data-testid=section-formulaire] [role=alert]").count() === 1, "1 message d'erreur attendu");
             t.expect(await t.page.locator("[data-testid=section-badges] .badge").count() === 4, "4 statuts attendus");
         });
@@ -57,7 +58,7 @@ export default {
             await t.page.getByRole("dialog").waitFor({ state: "hidden", timeout: 5000 });
         });
         await t.step("navigation : lien courant marqué", async () => {
-            // Sans session de maquette, l'en-tête n'a pas de navigation (elle dépend du rôle).
+            // Sans session, l'en-tête n'a pas de navigation (elle dépend du rôle).
             t.expect(await t.page.locator("header nav").count() === 0, "pas de navigation sans session");
             await t.shot("charte", "Page /charte-graphique");
         });
